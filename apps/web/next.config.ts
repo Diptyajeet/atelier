@@ -8,6 +8,7 @@ const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "pg", "sharp"],
   // Pictures come from this address on your own computer, and development mode asks for a list.
   allowedDevOrigins: ["127.0.0.1"],
+  redirects: async () => [{ source: "/favicon.ico", destination: "/icon.svg", permanent: true }],
   headers: async () => [
     {
       source: "/:path*",
