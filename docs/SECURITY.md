@@ -1,6 +1,6 @@
 # Security
 
-**Found a hole?** Please report it privately with [a security advisory](https://github.com/Diptyajeet/atelier/security/advisories/new), not in a public issue.
+**Found a hole?** Open an issue that only asks for a private way to talk. Please leave the details out of it.
 
 | Threat                                    | Protection                                                                                                                                                 | Where                                     |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |

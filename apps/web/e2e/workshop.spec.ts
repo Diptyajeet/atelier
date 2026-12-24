@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { newEmail, noAxeProblems, signIn } from "./tools.ts";
+import { expect, type Page } from "@playwright/test";
+import { newEmail, noAxeProblems, signIn, test } from "./tools.ts";
 import { totp } from "./totp.ts";
 
 /** Signs in as one of the demo staff and sets up the second step. Each account is used by one test only. */

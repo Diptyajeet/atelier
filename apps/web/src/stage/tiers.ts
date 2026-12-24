@@ -53,7 +53,11 @@ export async function detect(): Promise<Detected> {
   const cores = navigator.hardwareConcurrency || 4;
   if (cores <= 4) return { tier: "low", webgpu: false };
   try {
-    const adapter = await navigator.gpu?.requestAdapter();
+    // Some drivers never answer, and the page must not wait for them.
+    const adapter = await Promise.race([
+      navigator.gpu?.requestAdapter(),
+      new Promise<null>((resolve) => setTimeout(resolve, 1500, null)),
+    ]);
     const vendor = adapter?.info.vendor ?? "";
     const card = /nvidia|apple/.test(vendor) || (vendor === "amd" && cores >= 12);
     if (card) return { tier: "high", webgpu: true };

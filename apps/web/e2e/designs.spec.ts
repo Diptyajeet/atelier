@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { newEmail, noAxeProblems, saveDesign, signIn } from "./tools.ts";
+import { expect } from "@playwright/test";
+import { newEmail, noAxeProblems, saveDesign, signIn, test } from "./tools.ts";
 
 test("a guest saves a design, signs in, and finds it in the new account", async ({ page, browser }) => {
   await page.goto("/studio");

@@ -54,3 +54,5 @@ Each entry gives the choice, what was rejected, and why.
 - **Page transitions use React's `<ViewTransition>` only in the shop** and from a collection picture to its page. The 3D pages share a watch that never leaves the screen, so there is nothing to bridge.
 - **The demo is an animated WebP.** A GIF can only hold 256 colours for each frame, which shows as bands on metal.
 - **Picking a part goes through the meshes from front to back** and stops at the first hit. Testing the whole watch took about 18 ms, this takes about 6 ms, both measured in the development build.
+- **Tests that draw the watch form a group of their own,** `3d`. GitHub's computers have no graphics card, so there they run one at a time, in a smaller window and with more time. `ATELIER_SOFTWARE=1` does the same on any computer.
+- **The question about WebGPU has a limit of 1.5 seconds.** Without a graphics card, Chrome sometimes never answered, and the page waited for it forever.

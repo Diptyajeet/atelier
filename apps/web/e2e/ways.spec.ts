@@ -1,5 +1,5 @@
-import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page } from "@playwright/test";
-import { newEmail } from "./tools.ts";
+import { expect, type Browser, type BrowserContextOptions, type Locator, type Page } from "@playwright/test";
+import { newEmail, test } from "./tools.ts";
 
 /** Presses Tab until the element has the focus, as someone without a mouse would. */
 async function reach(page: Page, goal: Locator, most = 90) {
@@ -16,7 +16,7 @@ async function inTier(browser: Browser, tier: string, options: BrowserContextOpt
   await context.addInitScript((t) => localStorage.setItem("atelier-tier", t), tier);
   return context.newPage();
 }
-const live = (page: Page) => expect(page.locator("#stage")).toHaveAttribute("data-live", "true", { timeout: 45_000 });
+const live = (page: Page) => expect(page.locator("#stage")).toHaveAttribute("data-live", "true", { timeout: 90_000 });
 
 test("the whole journey works with the keyboard alone", async ({ page }) => {
   await page.goto("/studio");
@@ -97,47 +97,55 @@ test("no page is wider than a phone", async ({ browser }) => {
 });
 
 for (const tier of ["still", "low", "medium", "high"])
-  test(`the studio leads to the checkout in the ${tier} tier`, async ({ browser }) => {
-    test.skip(Boolean(process.env.CI) && ["medium", "high"].includes(tier), "CI has no graphics hardware");
-    const page = await inTier(browser, tier);
-    const problems: string[] = [];
-    page.on("pageerror", (e) => problems.push(e.message));
-    page.on("console", (m) => {
-      if (m.type() === "error") problems.push(m.text());
-    });
-    await page.goto("/studio");
-    if (tier !== "still") await live(page);
-    await expect(page.locator("#stage")).toHaveAttribute("data-tier", tier);
-    await page.getByRole("tab", { name: "Strap", exact: true }).click();
-    await page.getByRole("radio", { name: /^Olive canvas/ }).check();
-    // Without 3D there is one view, and no buttons for others.
-    if (tier !== "still") await page.getByRole("button", { name: "Back", exact: true }).click();
-    await page.getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByRole("radio", { name: /^Olive canvas/ })).not.toBeChecked();
-    await page.getByRole("link", { name: "Order", exact: true }).click();
-    await expect(page.getByText("Nothing will be charged or delivered").first()).toBeVisible();
-    expect(problems).toEqual([]);
-  });
-
-test("with reduced motion the story changes in steps and nothing moves by itself", async ({ browser }) => {
-  const page = await inTier(browser, "low", { reducedMotion: "reduce" });
-  await page.goto("/");
-  await live(page);
-  const story = () =>
-    page.evaluate(() => {
-      const d = (window as unknown as { atelier: { reduced: boolean; introRunning: boolean } }).atelier;
-      return { reduced: d.reduced, intro: d.introRunning };
-    });
-  await expect.poll(story).toEqual({ reduced: true, intro: false });
-  const running = await page.evaluate(
-    () => document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations === Infinity).length,
+  test(
+    `the studio leads to the checkout in the ${tier} tier`,
+    { tag: tier === "still" ? [] : "@3d" },
+    async ({ browser }) => {
+      test.skip(Boolean(process.env.CI) && ["medium", "high"].includes(tier), "CI has no graphics hardware");
+      const page = await inTier(browser, tier);
+      const problems: string[] = [];
+      page.on("pageerror", (e) => problems.push(e.message));
+      page.on("console", (m) => {
+        if (m.type() === "error") problems.push(m.text());
+      });
+      await page.goto("/studio");
+      if (tier !== "still") await live(page);
+      await expect(page.locator("#stage")).toHaveAttribute("data-tier", tier);
+      await page.getByRole("tab", { name: "Strap", exact: true }).click();
+      await page.getByRole("radio", { name: /^Olive canvas/ }).check();
+      // Without 3D there is one view, and no buttons for others.
+      if (tier !== "still") await page.getByRole("button", { name: "Back", exact: true }).click();
+      await page.getByRole("button", { name: "Undo" }).click();
+      await expect(page.getByRole("radio", { name: /^Olive canvas/ })).not.toBeChecked();
+      await page.getByRole("link", { name: "Order", exact: true }).click();
+      await expect(page.getByText("Nothing will be charged or delivered").first()).toBeVisible();
+      expect(problems).toEqual([]);
+    },
   );
-  expect(running).toBe(0);
-  for (const scene of await page.locator("[data-scene]").all()) {
-    await scene.scrollIntoViewIfNeeded();
-    await expect(scene).toBeInViewport();
-  }
-});
+
+test(
+  "with reduced motion the story changes in steps and nothing moves by itself",
+  { tag: "@3d" },
+  async ({ browser }) => {
+    const page = await inTier(browser, "low", { reducedMotion: "reduce" });
+    await page.goto("/");
+    await live(page);
+    const story = () =>
+      page.evaluate(() => {
+        const d = (window as unknown as { atelier: { reduced: boolean; introRunning: boolean } }).atelier;
+        return { reduced: d.reduced, intro: d.introRunning };
+      });
+    await expect.poll(story).toEqual({ reduced: true, intro: false });
+    const running = await page.evaluate(
+      () => document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations === Infinity).length,
+    );
+    expect(running).toBe(0);
+    for (const scene of await page.locator("[data-scene]").all()) {
+      await scene.scrollIntoViewIfNeeded();
+      await expect(scene).toBeInViewport();
+    }
+  },
+);
 
 test("the studio goes on without a connection, and says so when something needs one", async ({ page }) => {
   await page.goto("/studio");
@@ -155,28 +163,41 @@ test("the studio goes on without a connection, and says so when something needs 
   await expect(dialog.getByRole("heading", { name: "Saved" })).toBeVisible();
 });
 
-test("on a slow connection the picture and the choices come before the 3D watch", async ({ browser }) => {
-  const page = await inTier(browser, "low");
-  let release = () => {};
-  const held = new Promise<void>((r) => (release = r));
-  // Holds back the large files with the 3D code until the rest was checked.
-  await page.route("**/*.js", async (route) => {
-    const response = await route.fetch();
-    const body = await response.body();
-    if (body.length > 400_000) await held;
-    await route.fulfill({ response, body });
+test(
+  "on a slow connection the picture and the choices come before the 3D watch",
+  { tag: "@3d" },
+  async ({ browser }) => {
+    const page = await inTier(browser, "low");
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    // Holds back the large files with the 3D code until the rest was checked.
+    await page.route("**/*.js", async (route) => {
+      const response = await route.fetch();
+      const body = await response.body();
+      if (body.length > 400_000) await held;
+      await route.fulfill({ response, body });
+    });
+    await page.goto("/studio");
+    await expect(page.locator("#stage img").first()).toBeVisible();
+    await page.getByRole("tab", { name: "Dial", exact: true }).click();
+    await page.getByRole("radio", { name: /^Moss/ }).check();
+    await expect(page.locator("#stage")).toHaveAttribute("data-live", "false");
+    release();
+    await live(page);
+    await expect(page.getByRole("radio", { name: /^Moss/ })).toBeChecked();
+  },
+);
+
+test("a graphics driver that never answers does not hold up the page", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "hardwareConcurrency", { value: 8 });
+    Object.defineProperty(navigator, "gpu", { value: { requestAdapter: () => new Promise(() => {}) } });
   });
   await page.goto("/studio");
-  await expect(page.locator("#stage img").first()).toBeVisible();
-  await page.getByRole("tab", { name: "Dial", exact: true }).click();
-  await page.getByRole("radio", { name: /^Moss/ }).check();
-  await expect(page.locator("#stage")).toHaveAttribute("data-live", "false");
-  release();
-  await live(page);
-  await expect(page.getByRole("radio", { name: /^Moss/ })).toBeChecked();
+  await expect(page.locator("#stage")).toHaveAttribute("data-tier", "still");
 });
 
-test("a lost graphics context is drawn again", async ({ browser }) => {
+test("a lost graphics context is drawn again", { tag: "@3d" }, async ({ browser }) => {
   const page = await inTier(browser, "low");
   await page.goto("/studio");
   await live(page);

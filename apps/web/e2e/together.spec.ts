@@ -1,5 +1,5 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { noAxeProblems } from "./tools";
+import { expect, type Browser, type Page } from "@playwright/test";
+import { noAxeProblems, test } from "./tools";
 
 const HOME = "http://localhost:4320";
 
@@ -119,9 +119,9 @@ test("the owner decides who may change parts, and can end the session", async ({
   await expect(ben.getByRole("heading", { name: "This session is over" })).toBeVisible();
 });
 
-test("a pointer shows on the part it points at, from any angle", async ({ browser }) => {
+test("a pointer shows on the part it points at, from any angle", { tag: "@3d" }, async ({ browser }) => {
   const [asha, ben] = [await person(browser, "Asha", "low"), await person(browser, "Ben", "low")];
-  const live = (page: Page) => expect(page.locator("#stage")).toHaveAttribute("data-live", "true", { timeout: 45_000 });
+  const live = (page: Page) => expect(page.locator("#stage")).toHaveAttribute("data-live", "true", { timeout: 90_000 });
   await ben.goto(await begin(asha));
   await live(asha);
   await live(ben);

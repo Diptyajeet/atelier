@@ -14,7 +14,6 @@ All seven milestones are built. State on 24 December 2026.
 
 ## Not done or not checked
 
-- GitHub Actions has not run, because there is no repository on GitHub yet
 - No real phone was used. Phones were imitated in Chrome
 - Razorpay was not tried, because it needs test keys
 - Room view (AR) is left out, see `DECISIONS.md`

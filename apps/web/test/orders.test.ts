@@ -164,7 +164,8 @@ describe("news about payments", () => {
       }),
       { numRuns: real ? 40 : 20 },
     );
-  });
+    // Many orders, one after the other. A test that runs out of time goes on in the background and disturbs the next.
+  }, 60_000);
 
   it("applies one of many copies that arrive together", async () => {
     const o = await waiting();

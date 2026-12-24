@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { mailTo, newEmail, noAxeProblems, signIn } from "./tools.ts";
+import { expect, type Page } from "@playwright/test";
+import { mailTo, newEmail, noAxeProblems, signIn, test } from "./tools.ts";
 
 async function fillCheckout(page: Page, email: string) {
   await page.getByLabel("Email", { exact: true }).fill(email);

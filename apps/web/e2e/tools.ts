@@ -1,7 +1,18 @@
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, test as plain } from "@playwright/test";
+
+/** Closes every window a test opened. One left open goes on drawing its watch and slows down the tests after it. */
+export const test = plain.extend<{ tidy: void }>({
+  tidy: [
+    async ({ browser }, use) => {
+      await use();
+      await Promise.all(browser.contexts().map((context) => context.close()));
+    },
+    { auto: true },
+  ],
+});
 
 const MAIL = resolve(import.meta.dirname, "../../../.data/e2e/mail");
 interface Mail {

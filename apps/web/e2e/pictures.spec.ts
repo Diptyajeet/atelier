@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./tools";
 import { scrollToScene, settle } from "../scripts/browser.ts";
 
 /**
@@ -33,7 +34,7 @@ async function hold(page: Page, path: string) {
 const same = (page: Page, name: string) =>
   expect(page).toHaveScreenshot(`${name}.png`, { maxDiffPixelRatio: 0.01, threshold: 0.15, animations: "disabled" });
 
-test("the watch in the studio, in each light", async ({ page }) => {
+test("the watch in the studio, in each light", { tag: "@3d" }, async ({ page }) => {
   await hold(page, "/studio");
   await same(page, "studio-bench");
   for (const mood of ["Daylight", "Evening"]) {
@@ -45,7 +46,7 @@ test("the watch in the studio, in each light", async ({ page }) => {
   }
 });
 
-test("the opened watch in the story", async ({ page }) => {
+test("the opened watch in the story", { tag: "@3d" }, async ({ page }) => {
   await hold(page, "/");
   for (const [scene, name] of [
     [0, "story-hero"],
@@ -57,7 +58,7 @@ test("the opened watch in the story", async ({ page }) => {
   }
 });
 
-test("the movement", async ({ page }) => {
+test("the movement", { tag: "@3d" }, async ({ page }) => {
   await hold(page, "/movement");
   await same(page, "movement");
 });
