@@ -1,0 +1,12 @@
+# Only what the site needs to build.
+.data
+.claude
+.turbo
+.wrangler
+.github
+.next
+node_modules
+test-results
+playwright-report
+docs
+.env*

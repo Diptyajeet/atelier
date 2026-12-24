@@ -11,7 +11,7 @@ Take a mechanical watch apart in your browser, design your own, and follow it th
 
 Atelier is a **fictional shop** and a portfolio project. Nothing is sold, charged or delivered.
 
-**On the live site** you need no account to design, save, share or order. An order takes about seven minutes from payment to delivery. The live demo sends no mail, so signing in and the staff workshop only work on your own computer.
+**On the live site** you need no account to design, save, share or order. An order takes about six minutes from payment to delivery. The live demo sends no mail, so signing in and the staff workshop only work on your own computer.
 
 ## What it does
 
