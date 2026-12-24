@@ -1,0 +1,46 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "atelier-edge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Values for your own computer. `wrangler deploy` uses the secrets and the variables under "production".
+  "vars": { "SITE_URL": "http://localhost:4310", "STAGE_SECONDS": "45", "LOCAL": "1" },
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "atelier-jobs" }],
+    "consumers": [
+      {
+        "queue": "atelier-jobs",
+        "max_batch_size": 10,
+        "max_batch_timeout": 1,
+        "max_retries": 8,
+        "retry_delay": 5,
+        "dead_letter_queue": "atelier-jobs-dead",
+      },
+    ],
+  },
+  "workflows": [{ "binding": "PRODUCTION", "name": "atelier-production", "class_name": "Production" }],
+  "triggers": { "crons": ["* * * * *", "7 * * * *"] },
+  "env": {
+    "production": {
+      "name": "atelier-edge",
+      "vars": { "SITE_URL": "https://example.com", "STAGE_SECONDS": "45" },
+      "queues": {
+        "producers": [{ "binding": "JOBS", "queue": "atelier-jobs" }],
+        "consumers": [
+          {
+            "queue": "atelier-jobs",
+            "max_batch_size": 10,
+            "max_batch_timeout": 1,
+            "max_retries": 8,
+            "retry_delay": 5,
+            "dead_letter_queue": "atelier-jobs-dead",
+          },
+        ],
+      },
+      "workflows": [{ "binding": "PRODUCTION", "name": "atelier-production", "class_name": "Production" }],
+      "triggers": { "crons": ["* * * * *", "7 * * * *"] },
+    },
+  },
+}

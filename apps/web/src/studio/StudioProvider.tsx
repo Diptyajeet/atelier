@@ -1,27 +1,43 @@
 "use client";
 
 import { createActorContext } from "@xstate/react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { DEFAULT_DESIGN, SLOTS, type Catalog, type Design } from "@atelier/domain";
 import { clickSound } from "@/lib/sound";
 import { useStage } from "@/stage/StageHost";
-import { studioMachine } from "./machine";
+import { studioMachine, type Saved } from "./machine";
 
 export const StudioActor = createActorContext(studioMachine);
 const KEY = "atelier-design";
+const SAVED_KEY = "atelier-saved";
+
+/** The signed-in visitor, or null for a guest. */
+const Person = createContext<{ name: string } | null>(null);
+export const usePerson = () => useContext(Person);
 
 /** Keeps one studio alive for all pages that share the canvas, and remembers the design in this browser. */
-export function StudioProvider({ catalog, children }: { catalog: Catalog; children: ReactNode }) {
+export function StudioProvider({
+  catalog,
+  person,
+  children,
+}: {
+  catalog: Catalog;
+  person: { name: string } | null;
+  children: ReactNode;
+}) {
   return (
-    <StudioActor.Provider options={{ input: { catalog } }}>
-      <Sync />
-      {children}
-    </StudioActor.Provider>
+    <Person value={person}>
+      <StudioActor.Provider options={{ input: { catalog } }}>
+        <Sync />
+        {children}
+      </StudioActor.Provider>
+    </Person>
   );
 }
 
 function Sync() {
   const design = StudioActor.useSelector((s) => s.context.design);
+  const saved = StudioActor.useSelector((s) => s.context.saved);
   const { send } = StudioActor.useActorRef();
   const { show } = useStage();
   const last = useRef<Design | null>(null);
@@ -30,7 +46,9 @@ function Sync() {
     try {
       const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Design> | null;
       if (kept && SLOTS.every((slot) => typeof kept[slot] === "string") && typeof kept.engraving === "string") {
-        if (JSON.stringify(kept) !== JSON.stringify(DEFAULT_DESIGN)) send({ type: "RESTORE", design: kept as Design });
+        const saved = JSON.parse(localStorage.getItem(SAVED_KEY) ?? "null") as Saved | null;
+        if (saved || JSON.stringify(kept) !== JSON.stringify(DEFAULT_DESIGN))
+          send({ type: "RESTORE", design: kept as Design, saved });
       }
     } catch {
       // Unreadable or blocked storage: start from the default design.
@@ -50,5 +68,17 @@ function Sync() {
       // The design then lasts for this visit only.
     }
   }, [design, show]);
+
+  const before = useRef(saved);
+  useEffect(() => {
+    if (before.current === saved) return;
+    before.current = saved;
+    try {
+      if (saved) localStorage.setItem(SAVED_KEY, JSON.stringify(saved));
+      else localStorage.removeItem(SAVED_KEY);
+    } catch {
+      // The link to the saved copy then lasts for this visit only.
+    }
+  }, [saved]);
   return null;
 }

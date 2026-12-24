@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { sans, serif } from "@/lib/fonts";
 import { siteUrl } from "@/lib/site";
@@ -18,7 +19,9 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Every page is made for its request, because each carries a new nonce for its scripts.
+  await connection();
   return (
     <html lang="en-IN" data-theme="dark" className={`${serif.variable} ${sans.variable}`} suppressHydrationWarning>
       <body>

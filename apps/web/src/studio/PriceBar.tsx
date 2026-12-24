@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo } from "react";
 import { formatPaise, quote } from "@atelier/domain";
+import { SaveDialog } from "./SaveDialog";
 import { StudioActor } from "./StudioProvider";
 
 export function PriceBar() {
@@ -37,6 +39,12 @@ export function PriceBar() {
           </tbody>
         </table>
       </details>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <SaveDialog />
+        <Link href="/checkout" className="btn btn-solid">
+          Order
+        </Link>
+      </div>
     </div>
   );
 }

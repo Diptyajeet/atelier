@@ -80,6 +80,24 @@ function Scene({
     director.wake = invalidate;
     director.compile = (parts) => (gl as unknown as WebGPURenderer).compileAsync(parts, camera, scene);
     const renderer = gl as unknown as WebGPURenderer;
+    director.snapshot = async () => {
+      for (let i = 0; i < 40 && director.changing; i++) await new Promise((r) => setTimeout(r, 100));
+      if (cancelled || director.changing) return null;
+      const copy = document.createElement("canvas");
+      copy.width = 1200;
+      copy.height = 630;
+      const lens = (camera as PerspectiveCamera).clone();
+      lens.aspect = copy.width / copy.height;
+      director.portrait(lens, () => {
+        lens.updateMatrixWorld();
+        renderer.render(scene, lens);
+        // Drawn squeezed into the page's canvas and stretched back here, all before the browser shows a frame.
+        copy.getContext("2d")!.drawImage(renderer.domElement, 0, 0, copy.width, copy.height);
+      });
+      director.update(0, camera as PerspectiveCamera);
+      renderer.render(scene, camera);
+      return new Promise((done) => copy.toBlob(done, "image/jpeg", 0.92));
+    };
     director.update(0, camera as PerspectiveCamera);
     // Programs are built before the first picture, off the main thread where possible.
     void renderer.compileAsync(scene, camera).then(() => {
@@ -94,6 +112,7 @@ function Scene({
       cancelled = true;
       director.wake = () => {};
       director.compile = async () => {};
+      director.snapshot = async () => null;
       onBuilt(false);
     };
   }, [scene, camera, gl, invalidate, onBuilt, onReady, watch]);

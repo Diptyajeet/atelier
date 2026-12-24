@@ -9,8 +9,8 @@ import { CloseIcon, MenuIcon } from "./icons";
 const LINKS: { href: Route; label: string }[] = [
   { href: "/studio", label: "Studio" },
   { href: "/movement", label: "Movement" },
-  { href: "/collection" as Route, label: "Collection" },
-  { href: "/account" as Route, label: "Account" },
+  { href: "/collection", label: "Collection" },
+  { href: "/account", label: "Account" },
 ];
 
 export function Header({ children, over = false }: { children?: ReactNode; over?: boolean }) {

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStage, withDirector } from "@/stage/StageHost";
 import type { PoseId } from "@/stage/poses";
+import { Arrival, type Start } from "./Arrival";
 import { Compare } from "./Compare";
 import { GROUPS, POSE_FOR, type Field } from "./groups";
 import { optionName } from "./machine";
@@ -13,7 +14,7 @@ import { Toolbar } from "./Toolbar";
 import { TurnArea } from "./TurnArea";
 
 /** `alone` is the studio on its own page. Otherwise it is the last scene of the story. */
-export function Studio({ alone = false }: { alone?: boolean }) {
+export function Studio({ alone = false, start }: { alone?: boolean; start?: Start }) {
   const [group, setGroup] = useState(alone ? "case" : "");
   const [pose, setPose] = useState<PoseId>("studio");
   const { setScene } = useStage();
@@ -82,6 +83,7 @@ export function Studio({ alone = false }: { alone?: boolean }) {
           aria-labelledby={active ? `tab-${active.id}` : undefined}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 md:px-8 md:py-7"
         >
+          {start ? <Arrival key={start.key} start={start} /> : null}
           <Compare />
           {active ? (
             <div className="grid gap-8">

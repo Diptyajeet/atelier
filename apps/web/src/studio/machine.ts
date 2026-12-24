@@ -12,6 +12,16 @@ import {
 
 const HISTORY = 60;
 
+/** Where the design on the bench is kept on the server. */
+export interface Saved {
+  slug: string;
+  name: string;
+  visibility: "private" | "link" | "public";
+  byline: string;
+  /** As it was saved last, to know whether something changed since. */
+  design: Design;
+}
+
 export interface StudioContext {
   catalog: Catalog;
   design: Design;
@@ -19,6 +29,7 @@ export interface StudioContext {
   future: Design[];
   /** A second design kept aside for comparison. */
   other: Design | null;
+  saved: Saved | null;
   /** A choice that needs other parts to change first. */
   proposal: { slot: SlotId; option: string; design: Design; changes: Change[]; reasons: string[] } | null;
   /** Said aloud by screen readers and shown briefly. */
@@ -36,9 +47,10 @@ export type StudioEvent =
   | { type: "SWAP" }
   | { type: "DROP" }
   /** Replaces the design from outside, such as a saved or shared one. */
-  | { type: "LOAD"; design: Design; message?: string }
+  | { type: "LOAD"; design: Design; message?: string; saved?: Saved | null }
+  | { type: "SAVED"; saved: Saved | null }
   /** Puts back what this browser remembered, without a step in the history. */
-  | { type: "RESTORE"; design: Design };
+  | { type: "RESTORE"; design: Design; saved?: Saved | null };
 
 const commit = (context: StudioContext, design: Design, message: string): Partial<StudioContext> => ({
   design,
@@ -115,15 +127,20 @@ export const studioMachine = setup({
     past: [],
     future: [],
     other: null,
+    saved: null,
     proposal: null,
     message: "",
   }),
   on: {
     LOAD: {
       target: ".editing",
-      actions: assign(({ context, event }) => commit(context, event.design, event.message ?? "")),
+      actions: assign(({ context, event }) => ({
+        ...commit(context, event.design, event.message ?? ""),
+        saved: event.saved ?? null,
+      })),
     },
-    RESTORE: { actions: assign(({ event }) => ({ design: event.design })) },
+    SAVED: { actions: assign(({ event }) => ({ saved: event.saved, message: event.saved ? "Design saved." : "" })) },
+    RESTORE: { actions: assign(({ event }) => ({ design: event.design, saved: event.saved ?? null })) },
     UNDO: { target: ".editing", actions: "undo" },
     REDO: { target: ".editing", actions: "redo" },
     KEEP: { actions: assign(({ context }) => ({ other: context.design, message: "Design kept for comparison." })) },

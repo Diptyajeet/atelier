@@ -74,7 +74,12 @@ export function Works() {
       <div className="sticky top-0 h-[54svh] md:h-svh">
         <TurnArea wheel={false} label="Movement, seen from the back." right="md:right-[36vw]" />
       </div>
-      <div className="relative bg-ground px-5 pb-16 pt-8 md:absolute md:inset-y-0 md:right-0 md:w-[36vw] md:min-w-[25rem] md:overflow-y-auto md:border-l md:border-line md:px-10 md:pt-28">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="How the movement works"
+        className="relative bg-ground px-5 pb-16 pt-8 md:absolute md:inset-y-0 md:right-0 md:w-[36vw] md:min-w-[25rem] md:overflow-y-auto md:border-l md:border-line md:px-10 md:pt-28"
+      >
         <h1 className="display text-5xl md:text-6xl">How it keeps time</h1>
         <p className="mt-5 text-[1.0625rem]">
           The mainspring wants to unwind at once. The escapement stops it, {BEATS_PER_SECOND} times a second. At every

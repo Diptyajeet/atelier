@@ -1,3 +1,5 @@
+.next
+.data
 pnpm-lock.yaml
-.data/
-docs/BRIEF.md
+drizzle
+*.tsbuildinfo

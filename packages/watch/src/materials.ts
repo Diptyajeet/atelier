@@ -295,7 +295,9 @@ export class DialMaterial extends MeshBasicNodeMaterial {
         .mul(0.075)
         .mul(smoothstep(1, 5, radius));
       const phase = atan(p.y, p.x).add(sway).mul(72);
-      const fade = smoothstep(0.24, 0.08, pixel).mul(smoothstep(0.8, 4, radius));
+      // The waves widen toward the edge, so each part of the dial fades by its own wave width.
+      const wave = radius.mul((Math.PI * 2) / 72);
+      const fade = smoothstep(0.5, 0.2, pixel.div(wave)).mul(smoothstep(0.8, 4, radius));
       const slope = cos(phase).mul(fade).mul(0.5).add(0.5);
       const light = mix(fan(-0.32, outward, side, 0.14, 0.24), fan(0.32, outward, side, 0.14, 0.24), slope);
       surface = light.mul(this.colour.mul(1.7)).mul(sin(phase).mul(0.16).mul(fade).add(0.94));

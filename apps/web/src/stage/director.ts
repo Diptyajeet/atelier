@@ -57,6 +57,8 @@ export class Director {
   wake: () => void = () => {};
   /** Compiles shaders for parts that are not on screen yet. Set by the canvas. */
   compile: (parts: Group) => Promise<unknown> = async () => {};
+  /** Takes a picture of the closed watch for sharing. Set by the canvas. */
+  snapshot: () => Promise<Blob | null> = async () => null;
   reduced = false;
   design: Design = DEFAULT_DESIGN;
   mood: MoodId = "bench";
@@ -76,6 +78,8 @@ export class Director {
   private held: Held = {};
   private heldNow: Held = {};
   private hidden: readonly PartId[] = [];
+  /** A watch in production: how far it is open, and which parts are not made yet. */
+  private build: { open: number; missing: readonly PartId[] } = { open: 0, missing: [] };
   private readonly presence = new Map<PartId, number>();
   private poseId: PoseId = "hero";
   /** Turning by hand, on top of the pose. */
@@ -103,6 +107,38 @@ export class Director {
   private readonly listeners = new Set<() => void>();
   /** Fixed values for screenshots and visual tests. */
   frozen = false;
+
+  /** True while parts are being replaced. */
+  get changing() {
+    return this.leaving.size > 0 || this.seating.size > 0 || this.toBuild.size > 0 || !this.fitting;
+  }
+
+  /** Puts the whole watch in front of another camera, does the work, and puts everything back. */
+  portrait(camera: PerspectiveCamera, work: () => void) {
+    const watch = this.watch;
+    if (!watch) return;
+    const kept = { now: copy(this.now), inset: this.insetNow, yaw: this.yaw, pitch: this.pitch, zoom: this.zoom };
+    const open = watch.open;
+    Object.assign(this.now, cameraFor(POSES.studio), { width: 56 });
+    this.insetNow = { right: 0, bottom: 0 };
+    this.yaw = this.pitch = 0;
+    this.zoom = 0.84;
+    watch.setOpen(0, {});
+    for (const [part, value] of this.presence) if (value < 1) watch.setPresence(part, 1);
+    this.placeCamera(camera);
+    try {
+      work();
+    } finally {
+      Object.assign(this.now, kept.now);
+      this.insetNow = kept.inset;
+      this.yaw = kept.yaw;
+      this.pitch = kept.pitch;
+      this.zoom = kept.zoom;
+      watch.setOpen(open, {});
+      for (const [part, value] of this.presence) if (value < 1) watch.setPresence(part, value);
+      this.wake();
+    }
+  }
 
   attach(options: WatchOptions): Watch {
     this.watch?.dispose();
@@ -153,6 +189,20 @@ export class Director {
     this.hidden = p.hidden ?? [];
     this.yaw = this.pitch = this.spinYaw = this.spinPitch = 0;
     this.zoomTo = 1;
+    this.wake();
+  }
+
+  /** Shows a watch that is still being made. Without arguments it is whole again. */
+  setBuild(open = 0, missing: readonly PartId[] = [], immediate = false) {
+    this.build = { open, missing };
+    if (immediate && this.watch) {
+      this.watch.setOpen(open, {});
+      for (const part of PART_IDS) {
+        const value = missing.includes(part) ? 0 : 1;
+        this.presence.set(part, value);
+        this.watch.setPresence(part, value);
+      }
+    }
     this.wake();
   }
 
@@ -290,11 +340,9 @@ export class Director {
       }
       const t = 1 - (1 - this.travel) ** 3;
       blend(this.from, this.to, t, this.now);
-      if (watch.open > 0) {
-        // Arriving from the middle of the story closes the watch first.
-        open = this.frozen || this.reduced ? 0 : Math.max(0, watch.open - dt * 0.9);
-        busy ||= open > 0;
-      }
+      // Arriving from the middle of the story closes the watch first.
+      open = this.frozen || this.reduced ? this.build.open : approach(watch.open, this.build.open, dt * 0.9);
+      busy ||= open !== this.build.open;
     }
 
     // Stages held open by the pose, such as the strap in the back view.
@@ -309,7 +357,7 @@ export class Director {
     watch.setOpen(open, held);
 
     for (const part of PART_IDS) {
-      const goal = this.hidden.includes(part) ? 0 : 1;
+      const goal = this.hidden.includes(part) || (this.mode === "pose" && this.build.missing.includes(part)) ? 0 : 1;
       const value = this.presence.get(part) ?? 1;
       if (value === goal) continue;
       const next = approach(value, goal, dt * (this.reduced ? 100 : 2.2));

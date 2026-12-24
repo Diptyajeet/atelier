@@ -145,7 +145,7 @@ export function StageHost({ children }: { children: ReactNode }) {
             className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${live ? "opacity-0" : "opacity-100"}`}
             aria-hidden
           >
-            <Picture scene={scene === "hero" && !reduced ? "first-light" : scene} eager />
+            {scene === "shared" ? null : <Picture scene={scene === "hero" && !reduced ? "first-light" : scene} eager />}
           </div>
         )}
       </div>
