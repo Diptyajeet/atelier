@@ -30,14 +30,19 @@ async function changeRoom(request: Request, env: Env, room: string): Promise<Res
   return server.fetch(new Request(request.url, { method: "POST", body: raw }));
 }
 
+/** The longest a queue holds a message back, in seconds. */
+const LONGEST = 86_400;
+
 async function takeJob(request: Request, env: Env): Promise<Response> {
   const raw = await signed(request, env);
   if (raw === null) return refused();
-  await env.JOBS.send(JSON.parse(raw) as Job);
+  const job = JSON.parse(raw) as Job;
+  await env.JOBS.send(job, { delaySeconds: Math.min(LONGEST, Math.max(0, Math.ceil(job.delay ?? 0))) });
   return Response.json({ ok: true });
 }
 
 async function doJob(job: Job, env: Env): Promise<void> {
+  if (job.topic === "wake") return void (await callSite(env, "/api/jobs/drain", {}));
   if (job.topic !== "production.start") return void (await callSite(env, "/api/jobs/run", job, job.trace));
   const order = job.body.order!;
   // The id is the order, so a repeated message finds the running workflow instead of starting another.
@@ -81,7 +86,8 @@ export default {
     );
   },
 
-  async scheduled(event, env) {
-    await callSite(env, "/api/jobs/drain", { check: event.cron === "7 * * * *" });
+  /** A safety net. Work is normally sent at once, or by a wake-up message when it is due. */
+  async scheduled(_event, env) {
+    await callSite(env, "/api/jobs/drain", { check: true });
   },
 } satisfies ExportedHandler<Env, Job>;

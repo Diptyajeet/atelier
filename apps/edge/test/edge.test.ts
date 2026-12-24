@@ -92,6 +92,14 @@ describe("jobs", () => {
       .toBe(1);
   }, 30_000);
 
+  it("wakes the web app when planned work is due, and not before", async () => {
+    const wakes = () => calls.filter((c) => c.path === "/api/jobs/drain").length;
+    const [before, start] = [wakes(), Date.now()];
+    await post("/jobs", { ...job("wake", {}), delay: 2 });
+    await until(wakes).toBe(before + 1);
+    expect(Date.now() - start).toBeGreaterThan(1800);
+  }, 20_000);
+
   it("takes an order through every stage once, even when it is asked twice", async () => {
     await Promise.all([1, 2].map(() => post("/jobs", job("production.start", { order: "order-flow-1" }))));
     const stages = () => calls.filter((c) => c.body.topic === "production.advance").map((c) => c.body.body!.to);

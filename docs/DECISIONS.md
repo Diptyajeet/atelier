@@ -56,3 +56,5 @@ Each entry gives the choice, what was rejected, and why.
 - **Picking a part goes through the meshes from front to back** and stops at the first hit. Testing the whole watch took about 18 ms, this takes about 6 ms, both measured in the development build.
 - **Tests that draw the watch form a group of their own,** `3d`. GitHub's computers have no graphics card, so there they run one at a time, in a smaller window and with more time. `ATELIER_SOFTWARE=1` does the same on any computer.
 - **The question about WebGPU has a limit of 1.5 seconds.** Without a graphics card, Chrome sometimes never answered, and the page waited for it forever.
+- **Planned work asks to be woken.** The edge used to look for due work every minute, which kept the hosted database awake all day and would use up a free plan before the end of the month. Now each planned job sends a delayed queue message, and a timer looks every half hour in case one is lost.
+- **A deployed copy works without mail and picture storage.** Then the sign-in page says that links are off, and shared links show a drawing instead of a picture. Visitors need no account to design, save, share or order.

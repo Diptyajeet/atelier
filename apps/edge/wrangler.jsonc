@@ -23,7 +23,7 @@
   "workflows": [{ "binding": "PRODUCTION", "name": "atelier-production", "class_name": "Production" }],
   "durable_objects": { "bindings": [{ "name": "DesignRoom", "class_name": "DesignRoom" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DesignRoom"] }],
-  "triggers": { "crons": ["* * * * *", "7 * * * *"] },
+  "triggers": { "crons": ["*/30 * * * *"] },
   "env": {
     "production": {
       "name": "atelier-edge",
@@ -43,7 +43,7 @@
       },
       "workflows": [{ "binding": "PRODUCTION", "name": "atelier-production", "class_name": "Production" }],
       "durable_objects": { "bindings": [{ "name": "DesignRoom", "class_name": "DesignRoom" }] },
-      "triggers": { "crons": ["* * * * *", "7 * * * *"] },
+      "triggers": { "crons": ["*/30 * * * *"] },
     },
   },
 }

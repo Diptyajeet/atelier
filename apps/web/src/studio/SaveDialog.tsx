@@ -22,9 +22,10 @@ const WHO: { id: Saved["visibility"]; name: string; detail: string }[] = [
 async function sendPicture(slug: string) {
   const blob = await (await withDirector()).snapshot();
   if (!blob) return;
-  const { id, url } = await api.designs.startPicture({ slug, type: "image/jpeg", size: blob.size });
-  const sent = await fetch(url, { method: "PUT", body: blob, headers: { "content-type": "image/jpeg" } });
-  if (sent.ok) await api.designs.finishPicture({ id });
+  const place = await api.designs.startPicture({ slug, type: "image/jpeg", size: blob.size });
+  if (!place) return;
+  const sent = await fetch(place.url, { method: "PUT", body: blob, headers: { "content-type": "image/jpeg" } });
+  if (sent.ok) await api.designs.finishPicture({ id: place.id });
 }
 
 export function SaveDialog() {

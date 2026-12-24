@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
 import { SIGNATURE_HEADER, signBody } from "@atelier/shared";
 import type { Db } from "./db/index.ts";
 import * as t from "./db/schema.ts";
@@ -38,16 +38,43 @@ export type Sender = (job: Job) => Promise<void>;
 /** Hands a job to the Cloudflare Queue through the edge. */
 export const edgeSender =
   (url: string): Sender =>
-  async (job) => {
-    const body = JSON.stringify(job);
-    const response = await fetch(new URL("/jobs", url), {
-      method: "POST",
-      body,
-      headers: { "content-type": "application/json", [SIGNATURE_HEADER]: await signBody(env().EDGE_SECRET, body) },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) throw new Error(`The edge answered ${response.status}`);
-  };
+  (job) =>
+    toEdge(url, job);
+export const edgeWaker = (url: string) => (seconds: number) =>
+  toEdge(url, { id: "wake", topic: "wake", body: {}, trace: null, delay: seconds });
+
+async function toEdge(url: string, job: object): Promise<void> {
+  const body = JSON.stringify(job);
+  const response = await fetch(new URL("/jobs", url), {
+    method: "POST",
+    body,
+    headers: { "content-type": "application/json", [SIGNATURE_HEADER]: await signBody(env().EDGE_SECRET, body) },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error(`The edge answered ${response.status}`);
+}
+
+/**
+ * Asks the edge to wake this site when work that was just planned is due. Without it, a timer would
+ * have to look every minute, and a hosted database could never sleep.
+ */
+export async function planWakes(db: Db, wake: (seconds: number) => Promise<void>): Promise<number> {
+  const planned = await db
+    .select({ seconds: sql<number>`ceil(extract(epoch from ${t.outbox.availableAt} - now()))::int` })
+    .from(t.outbox)
+    .where(
+      and(
+        isNull(t.outbox.doneAt),
+        gt(t.outbox.availableAt, sql`now()`),
+        eq(t.outbox.attempts, 0),
+        gt(t.outbox.createdAt, sql`now() - interval '1 minute'`),
+      ),
+    );
+  // Work due in the same second needs one wake-up.
+  const moments = [...new Set(planned.map((p) => p.seconds + 1))];
+  for (const seconds of moments) await wake(seconds);
+  return moments.length;
+}
 
 const LEASE = 60_000;
 const MOST = 10;

@@ -79,6 +79,9 @@ async function r2(): Promise<ObjectStore> {
   };
 }
 
+/** A server has no folder of its own to keep files in, so without R2 it takes no pictures. */
+export const takesPictures = () => Boolean(env().R2_ENDPOINT) || !env().deployed;
+
 let store: Promise<ObjectStore> | undefined;
 export const storage = (): Promise<ObjectStore> =>
   (store ??=

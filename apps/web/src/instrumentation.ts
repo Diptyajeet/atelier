@@ -7,7 +7,7 @@ export async function register() {
   startTracing();
   if (env().deployed) return;
   const { drainNow } = await import("./server/work.ts");
-  // On a server, the edge wakes the outbox every minute. On your own computer a timer does.
+  // On a server, the edge wakes the outbox when work is due. On your own computer a timer does.
   setInterval(
     () => void drainNow().catch((error: unknown) => console.error("Follow-up work failed", error)),
     1000,

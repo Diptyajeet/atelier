@@ -4,6 +4,7 @@ import type { Route } from "next";
 import { safePath } from "@/lib/words";
 import { getActor } from "@/server/context";
 import { env } from "@/server/env";
+import { mailMode } from "@/server/mail";
 import { SignIn } from "@/shop/SignIn";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -17,7 +18,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
     <SignIn
       to={to}
       google={Boolean(e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET)}
-      localMail={!e.RESEND_API_KEY}
+      mail={mailMode()}
       problem={typeof query.error === "string"}
     />
   );

@@ -66,6 +66,14 @@ const resend = (key: string, from: string): Mailer => ({
   },
 });
 
+/** A deployed copy without a mail account. Orders go on, and the sign-in page says that links are off. */
+const none: Mailer = {
+  send: async () => {},
+};
+/** How mail leaves: really, into the terminal of your own computer, or not at all. */
+export const mailMode = (): "sent" | "local" | "none" =>
+  env().RESEND_API_KEY ? "sent" : env().deployed ? "none" : "local";
+
 let replaced: Mailer | null = null;
 /** Lets tests read what would have been sent. */
 export const replaceMailer = (other: Mailer | null) => void (replaced = other);
@@ -74,6 +82,6 @@ export function mailer(): Mailer {
   if (replaced) return replaced;
   const { RESEND_API_KEY, MAIL_FROM, deployed } = env();
   if (RESEND_API_KEY) return resend(RESEND_API_KEY, MAIL_FROM);
-  if (deployed) throw new Error("RESEND_API_KEY is needed to send mail from a server.");
+  if (deployed) return none;
   return local;
 }

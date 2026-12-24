@@ -50,7 +50,7 @@ const SAYS: Partial<Record<OrderState, string>> = {
   refunded: "The simulated payment was sent back.",
 };
 
-export function OrderPage({ order }: { order: OrderView }) {
+export function OrderPage({ order, mail }: { order: OrderView; mail: boolean }) {
   const router = useRouter();
   const studio = StudioActor.useActorRef();
   const { show, setScene, tier } = useStage();
@@ -212,7 +212,9 @@ export function OrderPage({ order }: { order: OrderView }) {
             ? `, ${[address.line1, address.line2, `${address.city} ${address.pin}`, STATES[address.state!]].filter(Boolean).join(", ")}`
             : ". By appointment in Bengaluru"}
         </address>
-        <p className="mt-1 text-soft">Updates go to {order.email}.</p>
+        <p className="mt-1 text-soft">
+          {mail ? `Updates go to ${order.email}.` : "This demo sends no mail. Keep this page to follow your watch."}
+        </p>
         <p role="alert" className="mt-6 text-alert empty:hidden">
           {trouble}
         </p>

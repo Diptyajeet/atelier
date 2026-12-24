@@ -18,6 +18,8 @@ export interface Job {
   topic: string;
   body: Record<string, string>;
   trace: string | null;
+  /** Seconds the queue holds it back. */
+  delay?: number;
 }
 export interface ProductionInput {
   order: string;

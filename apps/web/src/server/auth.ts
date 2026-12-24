@@ -10,7 +10,7 @@ import { getDb, type Db } from "./db/index.ts";
 import * as t from "./db/schema.ts";
 import { claimGuest } from "./designs.ts";
 import { env } from "./env.ts";
-import { mailer } from "./mail.ts";
+import { mailer, mailMode } from "./mail.ts";
 
 const STRONG_FOR = 12 * 3600_000;
 const strongNow = (at: Date | string | null | undefined) =>
@@ -104,6 +104,8 @@ function create(db: Db) {
         expiresIn: 600,
         storeToken: "hashed",
         sendMagicLink: async ({ email, token, url }) => {
+          if (mailMode() === "none")
+            throw new APIError("FORBIDDEN", { message: "Sign-in links are off on this copy." });
           // The mail opens a page with a button. Mail scanners follow links, and would use this one up.
           const back = new URL(url).searchParams.get("callbackURL") ?? "/account";
           const link = new URL("/sign-in/confirm", e.SITE_URL);

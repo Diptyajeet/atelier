@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { getDb } from "./db/index.ts";
 import { env } from "./env.ts";
 import { runJob } from "./orders/jobs.ts";
-import { drain, edgeSender, type Sender } from "./outbox.ts";
+import { drain, edgeSender, edgeWaker, planWakes, type Sender } from "./outbox.ts";
 
 /** Through the Cloudflare Queue on a server, straight in this process on your own computer. */
 export async function sender(): Promise<Sender> {
@@ -19,6 +19,8 @@ export async function drainNow() {
   holder.atelierDraining = (async () => {
     const [db, send] = [await getDb(), await sender()];
     while ((await drain(db, send)) > 0);
+    const { deployed, EDGE_URL, JOBS } = env();
+    if (deployed && JOBS === "edge") await planWakes(db, edgeWaker(EDGE_URL));
   })().finally(() => (holder.atelierDraining = undefined));
   await holder.atelierDraining;
 }

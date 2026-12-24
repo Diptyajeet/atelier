@@ -13,7 +13,7 @@ import { hearNews } from "../src/server/orders/news.ts";
 import { checkCoupon, couponInput, placeInput, placeOrder, startPayment } from "../src/server/orders/place.ts";
 import { readOrder } from "../src/server/orders/read.ts";
 import { historyAgrees, reconcile } from "../src/server/orders/reconcile.ts";
-import { drain, type Job } from "../src/server/outbox.ts";
+import { drain, enqueue, planWakes, type Job } from "../src/server/outbox.ts";
 import { providerById } from "../src/server/payments/index.ts";
 import { simulate } from "../src/server/payments/simulator.ts";
 import { guest, person, testDb } from "./helpers.ts";
@@ -344,6 +344,30 @@ describe("the outbox", () => {
     await work();
     expect(seen).toHaveLength(40);
     expect(new Set(seen).size).toBe(40);
+  });
+
+  it("asks to be woken when planned work is due, once for each moment", async () => {
+    await enqueue(db, "order.expire", { order: "a" }, 900);
+    await enqueue(db, "order.expire", { order: "b" }, 20);
+    await enqueue(db, "order.expire", { order: "c" });
+    await db.insert(t.outbox).values([
+      { topic: "mail", body: {}, availableAt: new Date(Date.now() + 60_000), doneAt: new Date() },
+      {
+        topic: "mail",
+        body: {},
+        availableAt: new Date(Date.now() + 60_000),
+        createdAt: new Date(Date.now() - 300_000),
+      },
+    ]);
+    const wakes: number[] = [];
+    await planWakes(db, async (seconds) => void wakes.push(seconds));
+    wakes.sort((a, b) => a - b);
+    expect(wakes).toHaveLength(2);
+    // Never before the work is due.
+    expect(wakes[0]).toBeGreaterThanOrEqual(20);
+    expect(wakes[0]).toBeLessThanOrEqual(22);
+    expect(wakes[1]).toBeGreaterThanOrEqual(900 - 1);
+    expect(wakes[1]).toBeLessThanOrEqual(902);
   });
 
   it("tries again later when a job fails", async () => {
