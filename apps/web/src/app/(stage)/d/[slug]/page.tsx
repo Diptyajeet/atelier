@@ -41,6 +41,7 @@ export default async function DesignPage({ params }: Props) {
   const price = quote(revived.selection, catalog);
   return (
     <SharedDesign
+      slug={slug}
       design={design.selection}
       picture={design.picture ?? `/api/designs/${slug}/card`}
       label={`${design.name}. ${name("metal")} case, ${name("dialColour")} dial, ${name("strap")}.`}

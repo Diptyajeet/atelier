@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { Db } from "../db/index.ts";
 import * as t from "../db/schema.ts";
 import { env } from "../env.ts";
+import { currentTrace } from "../trace.ts";
 import { AppError, notFound } from "../errors.ts";
 import { enqueue } from "../outbox.ts";
 import type { News, PaymentProvider } from "./types.ts";
@@ -94,10 +95,15 @@ export async function sendCallback(
     News,
     "status"
   > & { status: string });
+  const trace = currentTrace();
   const response = await post(new URL("/api/webhooks/simulator", env().SITE_URL), {
     method: "POST",
     body,
-    headers: { "content-type": "application/json", [SIGNATURE_HEADER]: await signBody(env().SIMULATOR_SECRET, body) },
+    headers: {
+      "content-type": "application/json",
+      [SIGNATURE_HEADER]: await signBody(env().SIMULATOR_SECRET, body),
+      ...(trace ? { traceparent: trace } : {}),
+    },
   });
   if (!response.ok) throw new Error(`The shop answered ${response.status}`);
 }

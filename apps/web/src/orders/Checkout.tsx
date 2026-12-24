@@ -181,7 +181,7 @@ export function Checkout({
         e.preventDefault();
         submit();
       }}
-      className="mt-8 grid gap-x-20 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]"
+      className="mt-8 grid gap-x-20 gap-y-12 lg:grid-cols-[minmax(0,36rem)_minmax(0,44rem)]"
     >
       <div className="grid max-w-[36rem] gap-12">
         <DemoNote />
@@ -304,13 +304,14 @@ export function Checkout({
       </div>
 
       <aside aria-label="Your order" className="lg:sticky lg:top-8 lg:self-start">
-        <div className="flex items-center gap-5">
+        <div className="flex items-center gap-5 lg:block">
+          {/* On a tall screen the watch is as large as it can be with the price still in view. */}
           <span
             aria-hidden
-            className="block h-40 w-24 shrink-0 [&>svg]:h-full [&>svg]:w-full"
+            className="block h-40 w-24 shrink-0 lg:flex lg:h-[clamp(9rem,calc(100svh-35rem),30rem)] lg:w-full lg:justify-center lg:bg-raised lg:py-5 [&>svg]:h-full [&>svg]:max-w-full"
             dangerouslySetInnerHTML={{ __html: drawWatch(design, { id: "checkout" }) }}
           />
-          <div>
+          <div className="lg:mt-5">
             <p className="display text-3xl">Atelier One</p>
             <p className="mt-1 text-sm text-soft">
               {SLOTS.slice(1, 9)

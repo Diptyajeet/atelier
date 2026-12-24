@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, ViewTransition, type ReactNode } from "react";
 import type { Design } from "@atelier/domain";
 import { TurnArea } from "@/studio/TurnArea";
 import { StudioActor } from "@/studio/StudioProvider";
@@ -9,11 +9,13 @@ import { useStage, withDirector } from "./StageHost";
 
 /** Shows someone's design on the shared stage. The visitor's own design comes back when they leave. */
 export function SharedDesign({
+  slug,
   design,
   label,
   picture,
   children,
 }: {
+  slug: string;
   design: Design;
   label: string;
   picture: string;
@@ -43,12 +45,14 @@ export function SharedDesign({
       <div className="sticky top-0 h-[54svh] md:h-svh">
         {tier === "still" ? null : (
           // The picture made when the design was saved, until the watch itself is ready.
-          <img
-            src={picture}
-            alt=""
-            fetchPriority="high"
-            className={`pointer-events-none absolute inset-x-0 top-16 mx-auto h-[calc(100%-4rem)] w-full object-contain transition-opacity duration-500 md:right-[26rem] md:w-auto md:max-w-[calc(100%-26rem)] ${live ? "opacity-0" : ""}`}
-          />
+          <ViewTransition name={`watch-${slug}`} share="watch" default="none">
+            <img
+              src={picture}
+              alt=""
+              fetchPriority="high"
+              className={`pointer-events-none absolute inset-x-0 top-16 mx-auto h-[calc(100%-4rem)] w-full object-contain transition-opacity duration-500 md:right-[26rem] md:w-auto md:max-w-[calc(100%-26rem)] ${live ? "opacity-0" : ""}`}
+            />
+          </ViewTransition>
         )}
         <TurnArea wheel={false} label={label} />
       </div>

@@ -151,6 +151,27 @@
 ::view-transition-new(root) {
   animation-duration: 0.22s;
 }
+/* Shop pages hand over with a short fade. A watch in the collection grows into its own page. */
+::view-transition-old(.page) {
+  animation: 110ms ease-out both fade-away;
+}
+::view-transition-new(.page) {
+  animation: 200ms ease-out 60ms both fade-in;
+}
+::view-transition-group(.watch) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+@keyframes fade-away {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

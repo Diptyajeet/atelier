@@ -5,6 +5,7 @@ const PORT = 4320;
 export default defineConfig({
   testDir: "e2e",
   outputDir: "../../test-results",
+  snapshotPathTemplate: "{testDir}/pictures/{arg}-{platform}{ext}",
   globalSetup: "./e2e/setup.ts",
   timeout: 60_000,
   expect: { timeout: 15_000 },

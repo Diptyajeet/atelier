@@ -1,18 +1,21 @@
 # Progress
 
-## Done
+All seven milestones are built. State on 24 December 2026.
 
-- M1: workspace, generated watch, finishes, light, tiers, style frame
-- M2: story, studio, movement page, rules, price, still pictures, CI
-- M3: database, login, saved designs, sharing, previews, collection
-- M4: checkout, payment simulator, webhooks, reservations, outbox, edge jobs, order page
-- M5: workshop with board, stock, catalogue drafts, coupons, roles, log, dashboard
-- M6: designing together, pointers, repair, offline merge
+| Milestone               | State                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| M1 The watch            | Done                                                                                  |
+| M2 Story and studio     | Done                                                                                  |
+| M3 Accounts and designs | Done                                                                                  |
+| M4 Orders               | Done                                                                                  |
+| M5 Workshop             | Done                                                                                  |
+| M6 Designing together   | Done                                                                                  |
+| M7 Release              | Done on this computer. Deployment waits for the owner's accounts, see `OWNER_TODO.md` |
 
-## Next
+## Not done or not checked
 
-- M7: speed, accessibility, visual tests, load script, documents, recording
-
-## Known problems
-
-- None open in finished milestones.
+- GitHub Actions has not run, because there is no repository on GitHub yet
+- No real phone was used. Phones were imitated in Chrome
+- Razorpay was not tried, because it needs the owner's test keys
+- Room view (AR) is left out, see `DECISIONS.md`
+- The slowest answer to an input on an imitated phone is 200 ms, and the goal is under 200 ms

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { activeOptions, findOption, formatPaise, type SlotId } from "@atelier/domain";
 import { getActor, getCatalog } from "@/server/context";
 import { getDb } from "@/server/db";
@@ -50,7 +51,9 @@ export default async function CollectionPage({ searchParams }: PageProps<"/colle
           {page.designs.map((d, i) => (
             <li key={d.slug} className={lead && i === 0 ? "sm:col-span-2 lg:row-span-2" : undefined}>
               <Link href={`/d/${d.slug}`} className="group block">
-                <DesignPicture slug={d.slug} picture={d.picture} selection={d.selection} eager={i < 3} />
+                <ViewTransition name={`watch-${d.slug}`} share="watch" default="none">
+                  <DesignPicture slug={d.slug} picture={d.picture} selection={d.selection} eager={i < 3} />
+                </ViewTransition>
                 <span className="mt-3 flex items-baseline justify-between gap-4">
                   <span className="display text-[1.75rem] decoration-1 underline-offset-4 group-hover:underline">
                     {d.name}

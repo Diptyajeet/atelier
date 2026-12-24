@@ -46,3 +46,12 @@ Each entry gives the choice, what was rejected, and why.
 - **The pass for a room is in the address of the connection.** Browsers cannot send headers with a WebSocket. It lasts 60 seconds and works for one room, and the edge does not log it.
 - **Only the owner can order the shared watch.** Guests can save a copy and order that.
 - **The connection between tabs of one browser is off.** Two tabs may have different rights, so everything goes through the room.
+
+## Release
+
+- **Traces are a file on your own computer** and go to any OpenTelemetry address when deployed. This way the path of an order can be seen without an account. The edge passes the trace on but records no steps of its own.
+- **Comparison pictures exist for Windows only.** Graphics drivers draw slightly differently, and there was no Linux computer to make a second set. CI skips them and runs everything else.
+- **Page transitions use React's `<ViewTransition>` only in the shop** and from a collection picture to its page. The 3D pages share a watch that never leaves the screen, so there is nothing to bridge.
+- **The demo is an animated WebP.** A GIF can only hold 256 colours for each frame, which shows as bands on metal.
+- **Picking a part goes through the meshes from front to back** and stops at the first hit. Testing the whole watch took about 18 ms, this takes about 6 ms, both measured in the development build.
+- **No licence file yet.** That choice belongs to the owner.

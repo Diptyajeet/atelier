@@ -73,6 +73,8 @@ export class Director {
   compile: (parts: Group) => Promise<unknown> = async () => {};
   /** Takes a picture of the closed watch for sharing. Set by the canvas. */
   snapshot: () => Promise<Blob | null> = async () => null;
+  /** What the last frame cost. Set by the canvas. */
+  stats: () => { drawCalls: number; triangles: number; geometries: number; textures: number } | null = () => null;
   reduced = false;
   design: Design = DEFAULT_DESIGN;
   mood: MoodId = "bench";

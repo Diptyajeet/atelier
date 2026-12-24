@@ -19,3 +19,29 @@ What was wrong in each round, and what changed.
    **Changed:** "Make these changes".
 3. A part being replaced turned into a black shape.
    **Changed:** it now fades into the wall.
+
+## Shop: collection, checkout, payment, order
+
+1. The order page did not show clearly which parts were already made.
+   **Changed:** the opened watch stands beside the stages. Parts that are not made yet are only a shadow.
+2. Checkout showed the watch as small as a stamp. Half of the payment page was empty (`m4-shop/round-2-before.png`).
+   **Changed:** the watch is the largest thing beside the form and beside the payment choices.
+3. On wide screens the summary stood far away from the form.
+   **Changed:** it now stands next to it and is wider (`m4-shop/round-3-checkout.png`). Collection and order needed nothing more.
+
+## Workshop
+
+1. The page for things that do not exist showed the header twice. Several pages started with different spacing.
+   **Changed:** one frame for all pages.
+2. The sample orders got fewer towards today, so the numbers looked like a business that is closing. The board was nearly empty.
+   **Changed:** more recent sample orders, and two parts that run low.
+3. Saving a catalogue draft folded away the section one was working on.
+   **Changed:** sections stay open (`m5-workshop/round-3-laptop.png`).
+
+## Designing together
+
+1. While connecting, the owner read "Only the owner can order".
+   **Changed:** waiting is a state of its own.
+2. Pointers and names sat right on the dial from three different cameras (`m6-together/round-2.png`).
+3. The choice what guests may do moved only after the server had answered.
+   **Changed:** it moves at once, and goes back if the server refuses.

@@ -3,6 +3,8 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs" || process.env.NEXT_PHASE === "phase-production-build") return;
   const { env } = await import("./server/env.ts");
   // Reads all settings now, so a wrong one stops the start instead of the first customer.
+  const { startTracing } = await import("./server/tracing.ts");
+  startTracing();
   if (env().deployed) return;
   const { drainNow } = await import("./server/work.ts");
   // On a server, the edge wakes the outbox every minute. On your own computer a timer does.

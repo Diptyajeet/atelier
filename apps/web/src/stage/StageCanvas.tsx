@@ -80,6 +80,17 @@ function Scene({
     director.wake = invalidate;
     director.compile = (parts) => (gl as unknown as WebGPURenderer).compileAsync(parts, camera, scene);
     const renderer = gl as unknown as WebGPURenderer;
+    // Draws one frame and counts what it took. Used by scripts/measure.ts.
+    director.stats = () => {
+      const { info } = renderer;
+      const { autoReset } = info;
+      info.autoReset = false;
+      info.reset();
+      renderer.render(scene, camera);
+      const { drawCalls, triangles } = info.render;
+      info.autoReset = autoReset;
+      return { drawCalls, triangles, geometries: info.memory.geometries, textures: info.memory.textures };
+    };
     director.snapshot = async () => {
       for (let i = 0; i < 40 && director.changing; i++) await new Promise((r) => setTimeout(r, 100));
       if (cancelled || director.changing) return null;

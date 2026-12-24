@@ -7,7 +7,8 @@
     "dev": "wrangler dev --port 4311 --local-protocol http --test-scheduled --show-interactive-dev-session=false",
     "deploy": "wrangler deploy",
     "typecheck": "tsc -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "load": "tsx scripts/load.ts"
   },
   "dependencies": {
     "@atelier/domain": "workspace:*",
