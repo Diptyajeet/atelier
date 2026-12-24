@@ -23,6 +23,8 @@ const migrationsFolder = () => resolve(root(), "apps/web/drizzle");
 export async function openPostgres(url: string, max = 5): Promise<{ db: Db; close: () => Promise<void> }> {
   const [{ Pool }, { drizzle }] = await Promise.all([import("pg"), import("drizzle-orm/node-postgres")]);
   const pool = new Pool({ connectionString: url, max });
+  // A cut connection is replaced at the next query. Without a listener, Node would end the whole process.
+  pool.on("error", (error) => console.warn(`A quiet database connection was cut: ${error.message}`));
   return { db: drizzle(pool, { schema }) as unknown as Db, close: () => pool.end() };
 }
 
