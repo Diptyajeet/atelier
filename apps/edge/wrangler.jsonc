@@ -27,7 +27,7 @@
   "env": {
     "production": {
       "name": "atelier-edge",
-      "vars": { "SITE_URL": "https://example.com", "STAGE_SECONDS": "45" },
+      "vars": { "SITE_URL": "https://atelier-watches.vercel.app", "STAGE_SECONDS": "45" },
       "queues": {
         "producers": [{ "binding": "JOBS", "queue": "atelier-jobs" }],
         "consumers": [

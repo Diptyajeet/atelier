@@ -100,23 +100,25 @@ export function SignIn({
           {state.error}
         </p>
       )}
-      <div className="mt-8 grid gap-2 border-t border-line pt-6">
-        <button type="button" className="btn" disabled={state.busy} onClick={() => void withPasskey()}>
-          Use a passkey
-        </button>
-        {google ? (
-          <button
-            type="button"
-            className="btn"
-            disabled={state.busy}
-            onClick={() =>
-              void authClient.signIn.social({ provider: "google", callbackURL: to, errorCallbackURL: "/sign-in" })
-            }
-          >
-            Continue with Google
+      {links || google ? (
+        <div className="mt-8 grid gap-2 border-t border-line pt-6">
+          <button type="button" className="btn" disabled={state.busy} onClick={() => void withPasskey()}>
+            Use a passkey
           </button>
-        ) : null}
-      </div>
+          {google ? (
+            <button
+              type="button"
+              className="btn"
+              disabled={state.busy}
+              onClick={() =>
+                void authClient.signIn.social({ provider: "google", callbackURL: to, errorCallbackURL: "/sign-in" })
+              }
+            >
+              Continue with Google
+            </button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -3,11 +3,15 @@
 [![Check](https://github.com/Diptyajeet/atelier/actions/workflows/check.yml/badge.svg)](https://github.com/Diptyajeet/atelier/actions/workflows/check.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-1f6f78)](LICENSE)
 
+**[Open the live site → atelier-watches.vercel.app](https://atelier-watches.vercel.app)**
+
 Take a mechanical watch apart in your browser, design your own, and follow it through the workshop.
 
 ![The watch opens while scrolling, then parts change in the studio](docs/demo.webp)
 
-Atelier is a **fictional shop** and a portfolio project. Nothing is sold, charged or delivered. There is no public copy yet, but it runs on your computer with two commands.
+Atelier is a **fictional shop** and a portfolio project. Nothing is sold, charged or delivered.
+
+**On the live site** you need no account to design, save, share or order. An order takes about seven minutes from payment to delivery. The live demo sends no mail, so signing in and the staff workshop only work on your own computer.
 
 ## What it does
 
@@ -28,7 +32,7 @@ Atelier is a **fictional shop** and a portfolio project. Nothing is sold, charge
 | ![The studio in daylight](docs/images/daylight.webp)                                    | ![The production board](docs/images/workshop.webp)                     |
 | The studio in daylight                                                                  | The production board for staff                                         |
 
-## Start
+## Run it yourself
 
 You need [Node 24](https://nodejs.org) and pnpm (`npm install -g pnpm`). No accounts, no Docker.
 
@@ -54,13 +58,13 @@ flowchart LR
   J -->|signed callback| N
 ```
 
-On your computer, Postgres runs inside Node, pictures are files, and Cloudflare is simulated.
+The live site runs on Vercel, Neon and Cloudflare. On your computer, Postgres runs inside Node, pictures are files, and Cloudflare is simulated. [How to deploy a copy](docs/DEPLOYMENT.md)
 
 TypeScript, Next.js, React Three Fiber, Three.js shaders, XState, Drizzle, oRPC, Better Auth, Yjs, Cloudflare Workers.
 
 ## Measured
 
-On a laptop with Intel Core Ultra 5 125H and its built-in graphics. All numbers and commands: [BENCHMARKS.md](docs/BENCHMARKS.md).
+On a laptop with Intel Core Ultra 5 125H and its built-in graphics, with the site running on the same laptop. All numbers and commands: [BENCHMARKS.md](docs/BENCHMARKS.md).
 
 |                                                          | Result               | Goal               |
 | -------------------------------------------------------- | -------------------- | ------------------ |
@@ -81,7 +85,8 @@ pnpm --filter @atelier/web e2e          # browser tests
 
 ## Limitations
 
-- Not deployed yet ([how to](docs/DEPLOYMENT.md)), and not tried on a real phone
+- The live site has no mail and no picture storage. Shared links show a drawing instead of a photo of the watch
+- Not tried on a real phone
 - Razorpay is built in but was never run, because it needs test keys
 - On a slow phone the 3D watch needs about ten seconds. A picture is shown until then
 - The movement is simplified. [GRAPHICS.md](docs/GRAPHICS.md) says where

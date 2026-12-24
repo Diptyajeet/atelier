@@ -1,39 +1,52 @@
 # Deployment
 
-The site runs on your own computer without any of this. These steps put a copy on the internet. Work from top to bottom.
+**Live:** https://atelier-watches.vercel.app
 
-## 1. Accounts
+| Part                   | Runs on                                   | Name              |
+| ---------------------- | ----------------------------------------- | ----------------- |
+| Site                   | Vercel, functions in Singapore            | `atelier-watches` |
+| Database               | Neon through Vercel, free plan, Singapore | `atelier-db`      |
+| Queue, Workflow, rooms | Cloudflare, free plan                     | `atelier-edge`    |
 
-| Service                | What for                                     | Settings                                                                                        |
-| ---------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Neon                   | Postgres                                     | `DATABASE_URL`                                                                                  |
-| Cloudflare             | Queue, Workflow, rooms, picture storage (R2) | `EDGE_URL`, `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `ASSET_URL` |
-| Vercel                 | The site                                     | all settings in `apps/web/.env.example`                                                         |
-| Resend                 | Mail, with a domain of yours                 | `RESEND_API_KEY`, `MAIL_FROM`                                                                   |
-| Google Cloud, optional | Sign in with Google                          | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`                                                      |
-| Razorpay, optional     | Test payments                                | three `RAZORPAY_*` settings, **test keys only**                                                 |
+Your own computer needs none of this. The steps below make a copy like it.
 
-Check the prices of each service before you sign up. Queues, Workflows and Durable Objects may need a paid Cloudflare plan.
+## 1. Required
 
-## 2. Deploy
+You need free accounts at Vercel and Cloudflare. Run the commands in the main folder unless a step says otherwise.
 
-- [ ] Make three secrets of at least 32 characters: `AUTH_SECRET`, `EDGE_SECRET`, `SIMULATOR_SECRET`
-- [ ] Prepare the database: set `DATABASE_URL`, then `pnpm --filter @atelier/web db:deploy`
-- [ ] R2: create a bucket and connect a domain that is **not** the site's own. Set `ASSET_URL` to that domain followed by `/public`
-- [ ] R2: a connected domain shows the whole bucket, so add a Cloudflare rule that blocks addresses starting with `/incoming/`. Unchecked uploads wait there
-- [ ] R2: allow PUT from the site's address in the CORS settings of the bucket
-- [ ] Edge: in `apps/edge/wrangler.jsonc` under `production`, put your address in `SITE_URL`
-- [ ] Edge: `npx wrangler queues create atelier-jobs` and `npx wrangler queues create atelier-jobs-dead`
-- [ ] Edge: `npx wrangler secret put EDGE_SECRET --env production`, then `npx wrangler deploy --env production`
-- [ ] Vercel: root folder `apps/web`, all settings, and `OWNER_EMAIL` with your address. Deploy
-- [ ] Sign in with that address. You are the owner of the workshop
-- [ ] Order something with the simulator and follow it to the end
+1. `npx vercel link`, then set the root folder of the project to `apps/web` and the function region to the one of your database
+2. `npx vercel integration add neon --billing-plan free_v3 -e production`
+3. Prepare the database: set `DATABASE_URL` to the direct address (`DATABASE_URL_UNPOOLED`), then `pnpm --filter @atelier/web db:deploy`. Run this again whenever `apps/web/drizzle` changes
+4. In `apps/edge/wrangler.jsonc`, put your address in `SITE_URL` under `production`
+5. In `apps/edge`:
+   - `npx wrangler login`
+   - `npx wrangler queues create atelier-jobs` and `npx wrangler queues create atelier-jobs-dead`
+   - `npx wrangler deploy --env production`
+   - `npx wrangler secret put EDGE_SECRET --env production`
+6. In Vercel, set for production:
+   - `AUTH_SECRET`, `EDGE_SECRET` (the same as at Cloudflare) and `SIMULATOR_SECRET`, at least 32 random characters each
+   - `SITE_URL` and, until there is picture storage, `ASSET_URL` with the same address
+   - `EDGE_URL` with the address that Wrangler printed
+7. `npx vercel deploy --prod`
 
-## 3. Check
+To publish a change, repeat step 7, and `npx wrangler deploy --env production` if `apps/edge` or `packages` changed.
 
-- [ ] Try Razorpay with test keys. That code follows its documents, but it was never run against Razorpay
-- [ ] Open `/api/openapi` and one shared link in a chat app to see the preview picture
-- [ ] Try the site on a real phone. So far, phones were only imitated in Chrome
-- [ ] Put the address into `README.md`
-- [ ] Run `measure` and `pace` again on the deployed copy and on a phone, and add the results to `BENCHMARKS.md`
-- [ ] Set `OTEL_EXPORTER_OTLP_ENDPOINT` if you want to see traces of the deployed copy
+## 2. Optional
+
+- [ ] **Mail and signing in:** a Resend account with a domain of yours. Set `RESEND_API_KEY`, `MAIL_FROM`, and `OWNER_EMAIL` with your address. Sign in with that address and you own the workshop
+- [ ] **Sign in with Google:** `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
+- [ ] **Pictures in shared links:** a Cloudflare R2 bucket and the four `R2_*` settings
+  - Connect a domain that is **not** the site's own, and set `ASSET_URL` to it followed by `/public`
+  - A connected domain shows the whole bucket. Add a Cloudflare rule that blocks addresses starting with `/incoming/`, where unchecked uploads wait
+  - Allow PUT from the site's address in the CORS settings of the bucket
+- [ ] **Razorpay:** three `RAZORPAY_*` settings, **test keys only**. That code follows its documents, but it was never run against Razorpay
+- [ ] **Traces:** `OTEL_EXPORTER_OTLP_ENDPOINT`
+
+## 3. Still to check
+
+- [ ] A real phone. So far, phones were only imitated in Chrome
+- [ ] Speed of the live site. `BENCHMARKS.md` has only one computer in it
+
+## Free plan limits
+
+Neon gives 100 compute hours a month and sleeps after five quiet minutes, so the first visitor after a pause waits a little longer. When the hours are used up, the site stops until the next month. Cloudflare limits requests, queue messages and workflow steps for each day.

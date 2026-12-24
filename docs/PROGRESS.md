@@ -2,15 +2,15 @@
 
 All seven milestones are built. State on 24 December 2026.
 
-| Milestone               | State                                                        |
-| ----------------------- | ------------------------------------------------------------ |
-| M1 The watch            | Done                                                         |
-| M2 Story and studio     | Done                                                         |
-| M3 Accounts and designs | Done                                                         |
-| M4 Orders               | Done                                                         |
-| M5 Workshop             | Done                                                         |
-| M6 Designing together   | Done                                                         |
-| M7 Release              | Done on this computer. Not deployed yet, see `DEPLOYMENT.md` |
+| Milestone               | State                                                             |
+| ----------------------- | ----------------------------------------------------------------- |
+| M1 The watch            | Done                                                              |
+| M2 Story and studio     | Done                                                              |
+| M3 Accounts and designs | Done                                                              |
+| M4 Orders               | Done                                                              |
+| M5 Workshop             | Done                                                              |
+| M6 Designing together   | Done                                                              |
+| M7 Release              | Live at https://atelier-watches.vercel.app since 25 December 2026 |
 
 ## Not done or not checked
 
