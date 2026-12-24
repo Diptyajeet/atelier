@@ -1,22 +1,8 @@
-# For the owner
+# Deployment
 
-Everything works on your computer without any of this. These steps put a copy on the internet. They need your accounts, so nobody else can do them. Work from top to bottom.
+The site runs on your own computer without any of this. These steps put a copy on the internet. Work from top to bottom.
 
-## 1. Look at it yourself
-
-- [ ] Run `pnpm install` and `pnpm dev`, open http://localhost:4310
-- [ ] Design, order and pay with the simulator. Watch the order page until "Delivered"
-- [ ] Try the site on a real phone. This was only imitated so far
-- [ ] Sign in as `owner@atelier.test`. The link is printed in the terminal. The workshop asks for an authenticator app
-- [ ] Open a shared session in two browsers
-
-## 2. GitHub
-
-- [ ] Create a repository and push `main`
-- [ ] Check that all three jobs of the workflow "Check" pass. They have not run yet, because there was no repository. The browser job uses another computer without a graphics card, so look there first if something fails
-- [ ] Choose a licence for the code
-
-## 3. Accounts
+## 1. Accounts
 
 | Service                | What for                                     | Settings                                                                                        |
 | ---------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -29,7 +15,7 @@ Everything works on your computer without any of this. These steps put a copy on
 
 Check the prices of each service before you sign up. Queues, Workflows and Durable Objects may need a paid Cloudflare plan.
 
-## 4. Deploy
+## 2. Deploy
 
 - [ ] Make three secrets of at least 32 characters: `AUTH_SECRET`, `EDGE_SECRET`, `SIMULATOR_SECRET`
 - [ ] Prepare the database: set `DATABASE_URL`, then `pnpm --filter @atelier/web db:deploy`
@@ -43,10 +29,11 @@ Check the prices of each service before you sign up. Queues, Workflows and Durab
 - [ ] Sign in with that address. You are the owner of the workshop
 - [ ] Order something with the simulator and follow it to the end
 
-## 5. Afterwards
+## 3. Check
 
 - [ ] Try Razorpay with test keys. That code follows its documents, but it was never run against Razorpay
 - [ ] Open `/api/openapi` and one shared link in a chat app to see the preview picture
-- [ ] Put the address and the recording into `README.md`
+- [ ] Try the site on a real phone. So far, phones were only imitated in Chrome
+- [ ] Put the address into `README.md`
 - [ ] Run `measure` and `pace` again on the deployed copy and on a phone, and add the results to `BENCHMARKS.md`
 - [ ] Set `OTEL_EXPORTER_OTLP_ENDPOINT` if you want to see traces of the deployed copy

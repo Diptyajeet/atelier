@@ -1,12 +1,13 @@
 # Atelier
 
+[![Check](https://github.com/Diptyajeet/atelier/actions/workflows/check.yml/badge.svg)](https://github.com/Diptyajeet/atelier/actions/workflows/check.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-1f6f78)](LICENSE)
+
 Take a mechanical watch apart in your browser, design your own, and follow it through the workshop.
 
 ![The watch opens while scrolling, then parts change in the studio](docs/demo.webp)
 
-Atelier is a **fictional shop** and a portfolio project. Nothing is sold, charged or delivered.
-
-**Live:** not deployed yet. [What the owner has to do](docs/OWNER_TODO.md)
+Atelier is a **fictional shop** and a portfolio project. Nothing is sold, charged or delivered. There is no public copy yet, but it runs on your computer with two commands.
 
 ## What it does
 
@@ -19,6 +20,13 @@ Atelier is a **fictional shop** and a portfolio project. Nothing is sold, charge
 - **An order page** where your watch comes together stage by stage
 - **A workshop for staff:** board, stock, price and rule drafts, roles, a log of every change
 - **Usable without 3D,** with the keyboard alone, and with reduced motion
+
+|                                                                                         |                                                                        |
+| --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ![Two people on one watch, one of them pointing at the dial](docs/images/together.webp) | ![The movement with its wheels and bridges](docs/images/movement.webp) |
+| Designing together, with pointers that stay on the part                                 | The movement at work                                                   |
+| ![The studio in daylight](docs/images/daylight.webp)                                    | ![The production board](docs/images/workshop.webp)                     |
+| The studio in daylight                                                                  | The production board for staff                                         |
 
 ## Start
 
@@ -73,7 +81,7 @@ pnpm --filter @atelier/web e2e          # browser tests
 
 ## Limitations
 
-- Not deployed, and not tried on a real phone
+- Not deployed yet ([how to](docs/DEPLOYMENT.md)), and not tried on a real phone
 - Razorpay is built in but was never run, because it needs test keys
 - On a slow phone the 3D watch needs about ten seconds. A picture is shown until then
 - The movement is simplified. [GRAPHICS.md](docs/GRAPHICS.md) says where
@@ -81,3 +89,7 @@ pnpm --filter @atelier/web e2e          # browser tests
 ## More
 
 [Architecture](docs/ARCHITECTURE.md) · [Graphics](docs/GRAPHICS.md) · [Decisions](docs/DECISIONS.md) · [Security](docs/SECURITY.md) · [Study guide](docs/STUDY_GUIDE.md) · [Visual log](docs/visual-log/README.md) · [Credits](docs/CREDITS.md)
+
+## Licence
+
+[MIT](LICENSE) © Diptyajeet Kar. Fonts have their own licences, listed in [CREDITS.md](docs/CREDITS.md).

@@ -1,5 +1,12 @@
 {
   "name": "atelier",
+  "description": "Design a mechanical watch in 3D, alone or together, and follow it through a fictional workshop.",
+  "license": "MIT",
+  "author": "Diptyajeet Kar",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Diptyajeet/atelier.git"
+  },
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.30.1",

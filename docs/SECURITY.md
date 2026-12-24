@@ -1,5 +1,7 @@
 # Security
 
+**Found a hole?** Please report it privately with [a security advisory](https://github.com/Diptyajeet/atelier/security/advisories/new), not in a public issue.
+
 | Threat                                    | Protection                                                                                                                                                 | Where                                     |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | Changing a price or total in the browser  | The server works out every sum again and refuses when the visitor saw another one                                                                          | `server/orders/place.ts`                  |
