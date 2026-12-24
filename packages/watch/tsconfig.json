@@ -1,1 +1,5 @@
-{ "extends": "../../tsconfig.base.json", "compilerOptions": { "types": ["node", "@webgpu/types"] }, "include": ["src", "test", "lab"] }
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["node", "@webgpu/types"] },
+  "include": ["src", "test", "lab"]
+}

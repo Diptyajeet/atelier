@@ -151,5 +151,38 @@
     "dpr": 1.5,
     "frames": 240,
     "gl": true
+  },
+  "back": {
+    "width": 1100,
+    "height": 1000,
+    "eye": [-40, -60, -190],
+    "target": [0, 0, -5],
+    "up": [0, 1, 0],
+    "fov": 14,
+    "hide": ["strap12", "strap6", "buckle"],
+    "focus": [260, 60],
+    "design": {
+      "engraving": "For Asha, 12.06.2026"
+    }
+  },
+  "move": {
+    "width": 1300,
+    "height": 1000,
+    "eye": [-30, -70, -110],
+    "target": [1, -3, -4],
+    "up": [0, 1, 0],
+    "fov": 15,
+    "hide": ["strap12", "strap6", "buckle", "back", "case", "crown"],
+    "focus": [260, 60]
+  },
+  "open": {
+    "width": 1440,
+    "height": 900,
+    "eye": [215, -190, 190],
+    "target": [0, 0, 34],
+    "up": [0, 0, 1],
+    "fov": 21,
+    "open": 1,
+    "focus": [400, 90]
   }
 }

@@ -22,6 +22,8 @@ export interface Shot {
   focus?: [number, number];
   antialias?: boolean;
   hide?: PartId[];
+  open?: number;
+  movement?: number;
   time?: [number, number, number];
   frames?: number;
 }
@@ -51,9 +53,12 @@ window.shoot = async (shot) => {
   const backdrop = new Backdrop();
   backdrop.setTheme(shot.theme ?? "dark", true);
   (scene as unknown as { backgroundNode: unknown }).backgroundNode = backdrop.node;
-  const watch = new Watch({ ...DEFAULT_DESIGN, ...shot.design }, shot.quality ?? "medium");
+  const watch = new Watch({ ...DEFAULT_DESIGN, ...shot.design }, { quality: shot.quality ?? "medium" });
+  watch.setOpen(shot.open ?? 0);
+  watch.setMovement(shot.movement ?? 0.31);
   if (shot.time) watch.setTime(...shot.time);
   if (shot.mood) watch.studio.setMood(shot.mood, true);
+  watch.studio.follow(shot.eye[2] - shot.target[2], Math.hypot(...shot.eye.map((v, i) => v - shot.target[i]!)));
   watch.studio.update(1, shot.drift ?? 0);
   for (const id of shot.hide ?? []) watch.parts[id].visible = false;
   scene.add(watch.root);
@@ -84,6 +89,7 @@ window.shoot = async (shot) => {
       for (let k = 0; k < batch; k++) {
         watch.studio.update(0.016, (i * batch + k) * 0.01);
         watch.setTime(10, 8, k);
+        watch.setMovement(k * 0.016);
         renderer.render(scene, camera);
       }
       await gpuDone(renderer);

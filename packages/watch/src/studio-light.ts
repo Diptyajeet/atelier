@@ -1,4 +1,4 @@
-import { Color, Vector2, Vector3, Vector4 } from "three";
+import { Color, Vector2, Vector3, Vector4, type Object3D } from "three";
 import { tsl, type N } from "./tsl.ts";
 
 const {
@@ -124,6 +124,18 @@ export class StudioLight {
   readonly level: N = uniform(1);
   /** Distance from the camera where light starts to fall away, and how fast. */
   readonly focus: N = uniform(new Vector2(1000, 40));
+  /** cos and sin of the angle by which the whole rig is turned about 12 to 6. */
+  private readonly turn: N = uniform(new Vector2(1, 0));
+  private turned(d: N): N {
+    return vec3(d.x.mul(this.turn.x).sub(d.z.mul(this.turn.y)), d.y, d.x.mul(this.turn.y).add(d.z.mul(this.turn.x)));
+  }
+  /** Walks the lights around to the case back when the camera goes there. */
+  follow(cameraZ: number, distance: number) {
+    const t = Math.min(1, Math.max(0, 0.5 - (cameraZ / distance) * 1.6));
+    const angle = Math.PI * t * t * (3 - 2 * t);
+    this.turn.value.set(Math.cos(angle), Math.sin(angle));
+  }
+
   private readonly keyDirection: N = uniform(new Vector3(0, 0, 1));
   private mood: Mood = MOODS.bench;
   private from: Mood = MOODS.bench;
@@ -183,7 +195,8 @@ export class StudioLight {
    * Light arriving from a direction, blurred by roughness. A real shader function
    * with a loop, because writing it out for every sample took seconds to compile.
    */
-  readonly reflect: (direction: N, roughness: N) => N = Fn(([direction, roughness]: N[]) => {
+  readonly reflect: (direction: N, roughness: N) => N = Fn(([towardsLight, roughness]: N[]) => {
+    const direction = this.turned(towardsLight).toVar();
     const up = direction.z;
     const light = mix(
       mix(this.ground, this.horizon, smoothstep(-0.55, 0.02, up)),
@@ -226,7 +239,8 @@ export class StudioLight {
   });
 
   /** Total soft light on a matt surface. */
-  readonly diffuse: (normal: N) => N = Fn(([normal]: N[]) => {
+  readonly diffuse: (normal: N) => N = Fn(([surface]: N[]) => {
+    const normal = this.turned(surface).toVar();
     const light = mix(this.ground, this.sky, normal.z.mul(0.5).add(0.5)).mul(this.ambient).mul(2).toVar();
     Loop({ start: int(0), end: int(PANEL_COUNT), type: "int" }, ({ i }: N) => {
       const at = i.mul(ROWS);
@@ -272,9 +286,14 @@ export class StudioLight {
   }
 
   /** Darkens what lies well behind the subject, as a photographer's flags would. */
+  /** Brightness of one part, set through `userData.presence` while it is being replaced. */
+  readonly presence: N = uniform(1).onObjectUpdate(
+    ({ object }: { object: Object3D }) => (object.userData.presence as number | undefined) ?? 1,
+  );
+
   depthFade(): N {
     const away = distance(positionWorld, cameraPosition).sub(this.focus.x).max(0);
-    return exp(away.div(this.focus.y).pow(2).negate());
+    return exp(away.div(this.focus.y).pow(2).negate()).mul(this.presence);
   }
 
   /** Where a point `height` above a surface throws its key shadow. */

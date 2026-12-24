@@ -1,6 +1,6 @@
 import { AdditiveBlending, Color, FrontSide, Vector3, Vector4 } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
-import type { CanvasTexture } from "three";
+import type { CanvasTexture, Texture } from "three";
 import type { StudioLight } from "./studio-light.ts";
 import { CANVAS_TILE, canvasTexture, LEATHER_TILE, leatherTexture, noiseTexture } from "./textures.ts";
 import { tsl, type N } from "./tsl.ts";
@@ -18,6 +18,7 @@ const {
   dot,
   float,
   floor,
+  fract,
   fwidth,
   length,
   max,
@@ -77,6 +78,10 @@ export interface MetalOptions {
   spread?: number;
   /** Extra shade computed by the caller. */
   shade?: N;
+  /** Decoration on flat brushed faces. */
+  pattern?: "stripes" | "perlage";
+  /** Moves vertices, used by the hairspring. */
+  move?: N;
 }
 
 const fresnel = (tint: N, normal: N): N => {
@@ -94,7 +99,8 @@ export class MetalMaterial extends MeshBasicNodeMaterial {
   readonly rough: N;
   constructor(studio: StudioLight, look: MetalLook, options: MetalOptions = {}) {
     super();
-    const { spread = 0.42, shade } = options;
+    const { spread = 0.42, shade, pattern, move } = options;
+    if (move) this.positionNode = move;
     this.tint = uniform(new Color(look.tint));
     this.polished = uniform(look.polished);
     this.rough = uniform(look.brushed);
@@ -120,7 +126,28 @@ export class MetalMaterial extends MeshBasicNodeMaterial {
     );
     const light = mix(mirror, soft, smoothstep(0.1, 0.6, amount));
     const open = brush.w;
-    const lit = light.mul(fresnel(this.tint, normal)).mul(groove.mul(0.5).add(1)).mul(open).mul(studio.depthFade());
+    let decor: N = float(1);
+    if (pattern === "stripes") {
+      // Each stripe is cut by a tilted wheel, so it runs from light to dark.
+      const t = fract((positionLocal as N).x.div(2.35));
+      const edge = smoothstep(0, 0.06, t).mul(smoothstep(1, 0.97, t));
+      decor = mix(1, mix(0.5, 1.4, t.mul(edge)), smoothstep(0.75, 0.95, amount));
+    } else if (pattern === "perlage") {
+      // Overlapping circles, each turned by a small abrasive tip.
+      const spot = (positionLocal as N).xy.div(1.25);
+      const inCell = vec2(fract(spot.x.add(floor(spot.y).mul(0.5))), fract(spot.y)).sub(0.5);
+      const rings = sin(length(inCell).mul(46))
+        .mul(0.12)
+        .mul(smoothstep(0.1, 0.03, length(fwidth(spot))));
+      const fan = sin(atan(inCell.y, inCell.x).mul(2).add(0.6)).mul(0.34).add(0.95);
+      decor = mix(1, fan.add(rings), smoothstep(0.5, 0.6, amount));
+    }
+    const lit = light
+      .mul(decor)
+      .mul(fresnel(this.tint, normal))
+      .mul(groove.mul(0.5).add(1))
+      .mul(open)
+      .mul(studio.depthFade());
     this.colorNode = vec4(shade ? lit.mul(shade) : lit, 1);
     this.side = FrontSide;
   }
@@ -406,4 +433,25 @@ export class ThreadMaterial extends MeshBasicNodeMaterial {
       1,
     );
   }
+}
+
+/** Shade for text cut into metal: dark inside, with a bright lower lip. */
+export function engravedShade(map: Texture, size: number): N {
+  const p: N = (positionLocal as N).xy;
+  const at = vec2(float(0.5).sub(p.x.div(size)), p.y.div(size).add(0.5));
+  const e = 0.0016;
+  const depth = texture(map, at).r;
+  const lip = texture(map, at.add(vec2(e, e))).r.sub(texture(map, at.sub(vec2(e, e))).r);
+  return float(1).sub(depth.mul(0.82)).add(lip.mul(0.75)).max(0.03);
+}
+
+/** Winds and unwinds the hairspring with the balance; its outer end stays fixed. */
+export function springTwist(swing: N): N {
+  const p: N = positionLocal;
+  const t = attribute("grain", "vec2").x;
+  const angle = swing.mul(float(1).sub(t));
+  const c = cos(angle);
+  const s = sin(angle);
+  const breathe = float(1).sub(swing.mul(0.035).mul(sin(t.mul(Math.PI))));
+  return vec3(p.x.mul(c).sub(p.y.mul(s)).mul(breathe), p.x.mul(s).add(p.y.mul(c)).mul(breathe), p.z);
 }

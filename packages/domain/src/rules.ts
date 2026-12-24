@@ -154,13 +154,7 @@ function search(
     const options = activeOptions(catalog, slot).filter((o) => o.id !== design[slot]);
     options.sort((a, b) => Number(b.id === current?.nearest) - Number(a.id === current?.nearest));
     for (const next of options) {
-      const result = search(
-        { ...design, [slot]: next.id },
-        catalog,
-        locked,
-        new Set([...changed, slot]),
-        budget - 1,
-      );
+      const result = search({ ...design, [slot]: next.id }, catalog, locked, new Set([...changed, slot]), budget - 1);
       if (result) return result;
     }
   }
