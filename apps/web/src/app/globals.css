@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: var(--font-serif);
+  --font-sans: var(--font-sans);
+  --color-ground: var(--ground);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-alert: var(--alert);
+}
+
+:root,
+[data-theme="dark"] {
+  --ground: #0d0b0a;
+  --raised: #171412;
+  --ink: #ede8de;
+  --soft: #a9a196;
+  --line: rgb(237 232 222 / 0.17);
+  --accent: #4f9aa8;
+  --alert: #e3a08d;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --ground: #eae4d9;
+  --raised: #f4f0e8;
+  --ink: #1c1916;
+  --soft: #5f584e;
+  --line: rgb(28 25 22 / 0.18);
+  --alert: #8c3321;
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-sans), system-ui, sans-serif;
+    font-size: 100%;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    scrollbar-color: var(--line) transparent;
+  }
+  body {
+    transition: background-color 0.6s;
+    background: var(--ground);
+    color: var(--ink);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button,
+  [role="button"],
+  label:has(input) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--accent);
+    color: #fff;
+  }
+}
+
+@utility display {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.02;
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.15rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink);
+  white-space: nowrap;
+  transition:
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s;
+  &:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+@utility btn-solid {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ground);
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 86%, var(--ground));
+  }
+}
+@utility field {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  background: color-mix(in srgb, var(--raised) 80%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: var(--ink);
+  font-size: 1rem;
+  &::placeholder {
+    color: var(--soft);
+    opacity: 1;
+  }
+  &:hover {
+    border-color: var(--soft);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--alert);
+  }
+}
+@utility link {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--soft);
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Pages change with a short, quiet fade. The watch itself never fades. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

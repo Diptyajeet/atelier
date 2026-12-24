@@ -4,16 +4,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --port 4310",
     "build": "next build",
-    "start": "next start",
+    "start": "next start --port 4310",
     "typecheck": "next typegen && tsc -p .",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "look": "tsx scripts/look.ts",
+    "stills": "tsx scripts/stills.ts",
+    "pace": "tsx scripts/pace.ts",
+    "motion": "tsx scripts/motion.ts"
   },
   "dependencies": {
     "@atelier/domain": "workspace:*",
     "@atelier/shared": "workspace:*",
     "@atelier/watch": "workspace:*",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource/libre-caslon-display": "^5.3.1",
     "@react-three/fiber": "^9.8.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@xstate/react": "^6.1.0",
@@ -22,6 +28,7 @@
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
     "tailwindcss": "^4.3.5",
     "three": "^0.188.0",
     "xstate": "^5.33.5",
@@ -32,6 +39,8 @@
     "@playwright/test": "^1.66.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.188.0"
+    "@types/three": "^0.188.0",
+    "@webgpu/types": "^0.1.74",
+    "sharp": "^0.35.6"
   }
 }

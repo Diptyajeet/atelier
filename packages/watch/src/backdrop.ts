@@ -4,8 +4,9 @@ import { tsl, type N } from "./tsl.ts";
 const { hash, length, mix, screenCoordinate, screenUV, smoothstep, uniform, vec2 } = tsl;
 
 export const THEMES = {
+  // Brighter than it looks here, because tone mapping pulls whites down.
   dark: { centre: "#2a2521", edge: "#090807" },
-  light: { centre: "#efeae1", edge: "#d5cec2" },
+  light: { centre: "#fff3df", edge: "#f3e4cb" },
 } as const;
 export type ThemeId = keyof typeof THEMES;
 
@@ -30,7 +31,11 @@ export class Backdrop {
   })();
 
   setTheme(id: ThemeId, immediate = false) {
-    this.target = { centre: new Color(THEMES[id].centre), edge: new Color(THEMES[id].edge) };
+    const gain = id === "light" ? 1.7 : 1;
+    this.target = {
+      centre: new Color(THEMES[id].centre).multiplyScalar(gain),
+      edge: new Color(THEMES[id].edge).multiplyScalar(gain * 0.8),
+    };
     if (immediate) this.update(100);
   }
 

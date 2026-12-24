@@ -14,7 +14,8 @@ import {
   type Material,
 } from "three";
 import { SLOTS, type Design, type SlotId } from "@atelier/domain";
-import { ASSEMBLY, offsetAt, PART_IDS, type PartId } from "./assembly.ts";
+import { ASSEMBLY, offsetAt, PART_IDS, type Held, type PartId } from "./assembly.ts";
+import { DIAL_COLOURS } from "./colours.ts";
 import { anchors, dimensions, type Dimensions } from "./dimensions.ts";
 import { PALLET_LINE, trainAt } from "./gears.ts";
 import {
@@ -57,16 +58,6 @@ import {
 import { buildBracelet, buildBuckle, buildStrapHalf } from "./parts/strap.ts";
 import { StudioLight } from "./studio-light.ts";
 import { tsl, type N } from "./tsl.ts";
-
-/** Dial shades. `tint` colours the light; `ink` is the printing on top. */
-export const DIALS: Record<string, { tint: string; ink: string; accent: string }> = {
-  petrol: { tint: "#1d5a66", ink: "#ece7da", accent: "#2f7480" },
-  ivory: { tint: "#d9cdb2", ink: "#26221d", accent: "#8a7650" },
-  slate: { tint: "#4a4e55", ink: "#ebe8e1", accent: "#6d7480" },
-  copper: { tint: "#cd8d70", ink: "#2b1d17", accent: "#b06c4e" },
-  oxblood: { tint: "#6d2224", ink: "#efe3d4", accent: "#8f3336" },
-  moss: { tint: "#5c6540", ink: "#ece8d8", accent: "#707b4c" },
-};
 
 export type Quality = "high" | "medium" | "low";
 /** Light samples per vertex across brushed metal. */
@@ -123,6 +114,11 @@ export interface WatchOptions {
   font?: string;
 }
 
+/** Movement parts are drawn for 38 mm and scaled for the larger case. */
+const SCALED: ReadonlySet<PartId> = new Set(["plate", "train", "balance", "bridges"]);
+/** Finished parts kept in memory, a little over two complete watches. */
+const KEPT = 40;
+
 export class Watch {
   readonly root = new Group();
   readonly parts = {} as Record<PartId, Group>;
@@ -132,11 +128,18 @@ export class Watch {
   dims: Dimensions;
   design: Design;
   open = 0;
+  private held: Held = {};
   private readonly font: string;
   private readonly dialColour: N = tsl.uniform(new Color());
   private readonly seconds: N = tsl.uniform(new Vector3());
   private readonly swing: N = tsl.uniform(0);
   private readonly wheels = new Map<WheelId, Group>();
+  private readonly shapes = new Map<string, BufferGeometry>();
+  private readonly materials = new Map<string, Material>();
+  private readonly kits = new Map<string, Mesh[]>();
+  private readonly uses = new Map<BufferGeometry, number>();
+  private readonly engraving: DataTexture | null;
+  private engraved = "";
   /** Extra movement of a part while it is being replaced. */
   private readonly lift = new Map<PartId, number>();
 
@@ -147,167 +150,253 @@ export class Watch {
     this.shadows = new DialShadows(this.studio);
     this.design = design;
     this.dims = dimensions(design.size);
+    this.engraving = this.engravingTexture();
     for (const id of PART_IDS) {
       const group = new Group();
       group.name = id;
       this.parts[id] = group;
       this.root.add(group);
     }
-    for (const id of PART_IDS) this.make(id);
+    for (const id of PART_IDS) this.fit(id);
     this.describeShadows();
     this.setTime(10, 8, 36);
     this.setOpen(0);
   }
 
-  /** Swaps in a design, making only the parts that differ. */
+  /** Swaps in a design, changing only the parts that differ. */
   setDesign(design: Design, only?: ReadonlySet<PartId>) {
     const parts = only ?? changedParts(this.design, design);
     this.design = design;
     this.dims = dimensions(design.size);
-    for (const id of parts) {
-      this.clear(id);
-      this.make(id);
-    }
+    for (const id of parts) this.fit(id);
     this.describeShadows();
     this.place();
   }
 
-  /** `order` draws near parts first, so the GPU can skip what they cover. */
-  private add(
-    id: PartId,
-    geometry: BufferGeometry | null,
-    material: Material,
-    order = 0,
-    to = this.parts[id],
-  ): Mesh | null {
-    if (!geometry) return null;
-    const mesh = new Mesh(geometry, material);
-    mesh.renderOrder = order;
-    mesh.userData.presence = 1;
-    to.add(mesh);
-    return mesh;
+  /**
+   * Builds the pieces of one part ahead of time without showing them. Returns
+   * them in a group whose shaders the renderer can compile before they are needed.
+   */
+  prepare(design: Design, id: PartId): Group {
+    const group = new Group();
+    // Copies, because the pieces themselves may be on screen at this moment.
+    if (id !== "train" && id !== "balance") for (const mesh of this.kit(id, design)) group.add(mesh.clone());
+    return group;
   }
 
-  private clear(id: PartId) {
-    this.parts[id].traverse((child) => {
-      if (!(child instanceof Mesh)) return;
-      (child.geometry as BufferGeometry).dispose();
-      (child.material as Material).dispose();
-    });
-    this.parts[id].clear();
+  private fit(id: PartId) {
+    const { design, dims } = this;
+    const group = this.parts[id];
+    if (SCALED.has(id)) group.scale.set(dims.scale, dims.scale, 1);
+    if (id === "train" || id === "balance") {
+      if (group.children.length === 0) this.fitWheels(id);
+      return;
+    }
+    if (id === "dial") {
+      const colours = DIAL_COLOURS[design.dialColour]!;
+      this.dialColour.value.set(colours.tint);
+      this.seconds.value.set(dims.seconds.x, dims.seconds.y, dims.seconds.r);
+    }
+    if (id === "back") this.engrave();
+    group.clear();
+    for (const mesh of this.kit(id, design)) {
+      mesh.userData.presence = 1;
+      group.add(mesh);
+    }
+    if (id === "crown") group.children[0]!.position.set(...anchors(dims).crownTube);
   }
 
-  private metal(look: MetalLook = METALS[this.design.metal]!, options: MetalOptions = {}) {
-    return new MetalMaterial(this.studio, look, options);
-  }
-
-  /** Metal for hands and markers. Gold cases get gold ones, and pale dials follow the case. */
-  private furniture(): MetalLook {
-    const { metal, dialColour } = this.design;
-    return metal === "rose" || (metal === "bronze" && dialColour === "ivory") ? METALS[metal]! : METALS.steel!;
-  }
-
-  private make(id: PartId) {
-    const { design, dims: d, studio, shadows } = this;
-    const dial = DIALS[design.dialColour]!;
-    const s = d.scale;
-    switch (id) {
-      case "case":
-        this.add(id, buildCase(d, design.finish), this.metal(), 5);
-        break;
-      case "bezel":
-        this.add(id, buildBezel(d, design.bezel, design.finish), this.metal(), 1);
-        break;
-      case "crown":
-        this.add(id, buildCrown(d, design.finish), this.metal(), 5)!.position.set(...anchors(d).crownTube);
-        break;
-      case "crystal":
-        this.add(id, buildCrystal(d, design.crystal), new CrystalMaterial(studio), 10);
-        break;
-      case "ring": {
-        const tint = `#${new Color(dial.tint).lerp(new Color("#8d8f92"), 0.35).getHexString()}`;
-        this.add(id, buildInnerRing(d), this.metal({ tint, polished: 0.12, brushed: 0.3 }), 2);
-        break;
-      }
-      case "dial": {
-        this.dialColour.value.set(dial.tint);
-        this.seconds.value.set(d.seconds.x, d.seconds.y, d.seconds.r);
-        const face = (area: "face" | "seconds") =>
-          new DialMaterial(studio, shadows, design.dialTexture, this.dialColour, this.seconds, area);
-        this.add(id, buildDial(d), face("face"), 4);
-        this.add(id, buildSecondsDial(d), face("seconds"), 4);
-        const ink = new InkMaterial(studio, shadows, this.seconds);
-        ink.colour.value.set(dial.ink);
-        this.add(id, buildPrinting(d, design.markers), ink, 3);
-        this.addWordmark(dial.ink);
-        this.add(id, buildMarkers(d, design.markers), this.metal(this.furniture()));
-        break;
-      }
-      case "hourHand":
-        this.add(id, buildHand(d, design.hands, "hour"), this.metal(this.furniture(), { spread: 0.5 }));
-        break;
-      case "minuteHand":
-        this.add(id, buildHand(d, design.hands, "minute"), this.metal(this.furniture(), { spread: 0.5 }));
-        this.add(id, buildHandCap(d), this.metal(this.furniture()));
-        break;
-      case "secondHand":
-        this.add(id, buildSecondHand(d), this.metal(this.furniture()));
-        break;
-      case "strap12":
-      case "strap6": {
-        const side = id === "strap12" ? 1 : -1;
-        if (design.strap === "links") {
-          this.add(id, buildBracelet(d, side, design.finish), this.metal(), 6);
-          break;
+  /** Pieces are kept, so going back to an earlier choice costs nothing. */
+  private kit(id: PartId, design: Design): Mesh[] {
+    const slots = (Object.keys(PARTS_FOR) as (SlotId | "engraving")[]).filter(
+      (slot) => slot !== "engraving" && PARTS_FOR[slot].includes(id),
+    );
+    const key = `${id}|${slots.map((slot) => design[slot]).join("|")}`;
+    let kit = this.kits.get(key);
+    if (kit) this.kits.delete(key);
+    else {
+      kit = this.make(id, design);
+      for (const mesh of kit) this.uses.set(mesh.geometry, (this.uses.get(mesh.geometry) ?? 0) + 1);
+    }
+    this.kits.set(key, kit);
+    if (this.kits.size > KEPT) {
+      for (const [old, meshes] of this.kits) {
+        if (old === key || meshes.some((m) => m.parent)) continue;
+        this.kits.delete(old);
+        for (const { geometry } of meshes) {
+          const left = this.uses.get(geometry)! - 1;
+          this.uses.set(geometry, left);
+          if (left > 0) continue;
+          this.uses.delete(geometry);
+          geometry.dispose();
+          for (const [name, g] of this.shapes) if (g === geometry) this.shapes.delete(name);
         }
-        const look = STRAPS[design.strap]!;
-        const half = buildStrapHalf(d, side, look.kind);
-        this.add(id, half.body, new StrapMaterial(studio, look), 6);
-        this.add(id, half.thread, new ThreadMaterial(studio, look.thread), 5);
-        break;
-      }
-      case "buckle":
-        this.add(id, buildBuckle(d, design.buckle, design.finish), this.metal(), 6);
-        break;
-      case "plate":
-        this.add(
-          id,
-          buildMainPlate(),
-          this.metal({ tint: "#b9b4aa", polished: 0.08, brushed: 0.24 }, { pattern: "perlage" }),
-          9,
-        );
-        this.parts.plate.scale.set(s, s, 1);
-        break;
-      case "bridges": {
-        const fine = design.movement === "a1s";
-        const bridge = { tint: "#c6c1b7", polished: 0.05, brushed: 0.2 };
-        this.add(id, buildBridges(), this.metal(bridge, fine ? { pattern: "stripes" } : {}), 7);
-        this.add(id, buildScrews(), this.metal(fine ? METALS.blued : METALS.steel), 6);
-        this.add(id, buildRatchet(), this.metal(METALS.steel), 6);
-        const jewels = buildJewels();
-        this.add(id, jewels.ruby, this.metal(METALS.ruby), 6);
-        this.add(id, jewels.setting, this.metal(METALS.brass), 6);
-        this.parts.bridges.scale.set(s, s, 1);
-        break;
-      }
-      case "train":
-      case "balance":
-        this.makeWheels(id);
-        this.parts[id].scale.set(s, s, 1);
-        break;
-      case "back": {
-        const map = this.engravingTexture();
-        const size = d.caseRadius * 2;
-        const material = this.metal(METALS[design.metal], map ? { shade: engravedShade(map, size) } : {});
-        if (map) material.addEventListener("dispose", () => map.dispose());
-        this.add(id, buildBack(d, design.finish), material, 6);
-        this.add(id, buildBackCrystal(d), new CrystalMaterial(studio), 11);
         break;
       }
     }
+    return kit;
   }
 
-  private makeWheels(part: "train" | "balance") {
+  private shape(key: string, build: () => BufferGeometry): BufferGeometry {
+    let geometry = this.shapes.get(key);
+    if (!geometry) this.shapes.set(key, (geometry = build()));
+    return geometry;
+  }
+
+  /** One material for each look, so a shader is compiled once and then shared. */
+  private material<T extends Material>(key: string, build: () => T): T {
+    let material = this.materials.get(key);
+    if (!material) this.materials.set(key, (material = build()));
+    return material as T;
+  }
+
+  private metal(look: MetalLook, options: MetalOptions = {}) {
+    return this.material(
+      `metal ${JSON.stringify(look)} ${options.spread ?? ""} ${options.pattern ?? ""}`,
+      () => new MetalMaterial(this.studio, look, options),
+    );
+  }
+
+  /** `order` draws near parts first, so the GPU can skip what they cover. */
+  private piece(geometry: BufferGeometry, material: Material, order = 0): Mesh {
+    const mesh = new Mesh(geometry, material);
+    mesh.renderOrder = order;
+    mesh.userData.presence = 1;
+    return mesh;
+  }
+
+  private make(id: PartId, design: Design): Mesh[] {
+    const { studio, shadows } = this;
+    const { size, finish } = design;
+    const d = dimensions(size);
+    const dial = DIAL_COLOURS[design.dialColour]!;
+    const metal = METALS[design.metal]!;
+    // Hands and markers: gold cases get gold ones, and pale dials follow the case.
+    const golden = design.metal === "rose" || (design.metal === "bronze" && design.dialColour === "ivory");
+    const furniture = golden ? metal : METALS.steel!;
+    const shape = (key: string, build: () => BufferGeometry) => this.shape(`${id} ${size} ${key}`, build);
+    const one = (key: string, build: () => BufferGeometry, material: Material, order = 0) =>
+      this.piece(shape(key, build), material, order);
+    switch (id) {
+      case "case":
+        return [one(finish, () => buildCase(d, finish), this.metal(metal), 5)];
+      case "bezel":
+        return [one(`${design.bezel} ${finish}`, () => buildBezel(d, design.bezel, finish), this.metal(metal), 1)];
+      case "crown":
+        return [one(finish, () => buildCrown(d, finish), this.metal(metal), 5)];
+      case "crystal":
+        return [one(design.crystal, () => buildCrystal(d, design.crystal), this.glass(), 10)];
+      case "ring": {
+        const tint = `#${new Color(dial.tint).lerp(new Color("#8d8f92"), 0.35).getHexString()}`;
+        return [one("", () => buildInnerRing(d), this.metal({ tint, polished: 0.12, brushed: 0.3 }), 2)];
+      }
+      case "dial": {
+        const face = (area: "face" | "seconds") =>
+          this.material(
+            `dial ${design.dialTexture} ${area}`,
+            () => new DialMaterial(studio, shadows, design.dialTexture, this.dialColour, this.seconds, area),
+          );
+        const ink = this.material(`ink ${dial.ink}`, () => {
+          const m = new InkMaterial(studio, shadows, this.seconds);
+          m.colour.value.set(dial.ink);
+          return m;
+        });
+        const raised = design.markers === "printed" ? null : design.markers;
+        return [
+          one("face", () => buildDial(d), face("face"), 4),
+          one("seconds", () => buildSecondsDial(d), face("seconds"), 4),
+          one(`print ${design.markers}`, () => buildPrinting(d, design.markers), ink, 3),
+          ...this.wordmark(d, dial.ink),
+          ...(raised ? [one(`markers ${raised}`, () => buildMarkers(d, raised)!, this.metal(furniture))] : []),
+        ];
+      }
+      case "hourHand":
+        return [one(design.hands, () => buildHand(d, design.hands, "hour"), this.metal(furniture, { spread: 0.5 }))];
+      case "minuteHand":
+        return [
+          one(design.hands, () => buildHand(d, design.hands, "minute"), this.metal(furniture, { spread: 0.5 })),
+          one("cap", () => buildHandCap(d), this.metal(furniture)),
+        ];
+      case "secondHand":
+        return [one("", () => buildSecondHand(d), this.metal(furniture))];
+      case "strap12":
+      case "strap6": {
+        const side = id === "strap12" ? 1 : -1;
+        if (design.strap === "links")
+          return [one(`links ${finish}`, () => buildBracelet(d, side, finish), this.metal(metal), 6)];
+        const look = STRAPS[design.strap]!;
+        let half: ReturnType<typeof buildStrapHalf> | undefined;
+        const built = () => (half ??= buildStrapHalf(d, side, look.kind));
+        return [
+          one(
+            look.kind,
+            () => built().body,
+            this.material(`strap ${design.strap}`, () => new StrapMaterial(studio, look)),
+            6,
+          ),
+          one(
+            `${look.kind} thread`,
+            () => built().thread,
+            this.material(`thread ${look.thread}`, () => new ThreadMaterial(studio, look.thread)),
+            5,
+          ),
+        ];
+      }
+      case "buckle":
+        return [one(`${design.buckle} ${finish}`, () => buildBuckle(d, design.buckle, finish), this.metal(metal), 6)];
+      case "plate":
+        return [
+          this.piece(
+            this.shape("plate", buildMainPlate),
+            this.metal({ tint: "#b9b4aa", polished: 0.08, brushed: 0.24 }, { pattern: "perlage" }),
+            9,
+          ),
+        ];
+      case "bridges": {
+        const fine = design.movement === "a1s";
+        const bridge = { tint: "#c6c1b7", polished: 0.05, brushed: 0.2 };
+        let jewels: ReturnType<typeof buildJewels> | undefined;
+        const built = () => (jewels ??= buildJewels());
+        return [
+          this.piece(this.shape("bridges", buildBridges), this.metal(bridge, fine ? { pattern: "stripes" } : {}), 7),
+          this.piece(this.shape("screws", buildScrews), this.metal(fine ? METALS.blued! : METALS.steel!), 6),
+          this.piece(this.shape("ratchet", buildRatchet), this.metal(METALS.steel!), 6),
+          this.piece(
+            this.shape("ruby", () => built().ruby),
+            this.metal(METALS.ruby!),
+            6,
+          ),
+          this.piece(
+            this.shape("settings", () => built().setting),
+            this.metal(METALS.brass!),
+            6,
+          ),
+        ];
+      }
+      case "back": {
+        // Text and size change inside one texture, so the material stays the same.
+        const material = this.engraving
+          ? this.material(
+              `back ${design.metal} ${size}`,
+              () => new MetalMaterial(studio, metal, { shade: engravedShade(this.engraving!, d.caseRadius * 2) }),
+            )
+          : this.metal(metal);
+        return [
+          one(finish, () => buildBack(d, finish), material, 6),
+          one("glass", () => buildBackCrystal(d), this.glass(), 11),
+        ];
+      }
+      default:
+        return [];
+    }
+  }
+
+  private glass() {
+    return this.material("crystal", () => new CrystalMaterial(this.studio));
+  }
+
+  /** Wheels are the same in every watch and only follow the case size. */
+  private fitWheels(part: "train" | "balance") {
     const all = buildWheels();
     for (const [id, wheel] of Object.entries(all) as [WheelId, (typeof all)[WheelId]][]) {
       if ((id === "balance") !== (part === "balance")) {
@@ -318,14 +407,31 @@ export class Watch {
       group.position.set(wheel.pivot.x, wheel.pivot.y, 0);
       this.parts[part].add(group);
       this.wheels.set(id, group);
-      this.add(part, wheel.brass, this.metal(METALS.brass), 8, group);
-      this.add(part, wheel.steel, this.metal(METALS.steel), 8, group);
-      this.add(part, wheel.ruby, this.metal(METALS.ruby), 8, group);
+      const add = (geometry: BufferGeometry | null | undefined, material: Material, to = group) => {
+        if (geometry)
+          to.add(
+            this.piece(
+              this.shape(`wheel ${id} ${material.uuid}`, () => geometry),
+              material,
+              8,
+            ),
+          );
+      };
+      add(wheel.brass, this.metal(METALS.brass!));
+      add(wheel.steel, this.metal(METALS.steel!));
+      add(wheel.ruby, this.metal(METALS.ruby!));
       if (id === "balance") {
         const spring = new Group();
         spring.position.copy(group.position);
         this.parts.balance.add(spring);
-        this.add(part, buildHairspring(), this.metal(METALS.blued, { move: springTwist(this.swing) }), 8, spring);
+        add(
+          buildHairspring(),
+          this.material(
+            "hairspring",
+            () => new MetalMaterial(this.studio, METALS.blued!, { move: springTwist(this.swing) }),
+          ),
+          spring,
+        );
       }
     }
   }
@@ -375,24 +481,30 @@ export class Watch {
   }
 
   /** Opens the watch, from 0 (closed) to 1 (every part apart). */
-  setOpen(open: number) {
+  setOpen(open: number, held: Held = {}) {
     this.open = open;
+    this.held = held;
     this.place();
+  }
+
+  /** Dims a part to nothing and then leaves it out, from 1 (there) to 0 (gone). */
+  setPresence(part: PartId, presence: number) {
+    this.parts[part].visible = presence > 0.01;
+    this.parts[part].traverse((o) => (o.userData.presence = presence));
   }
 
   /** Lifts a part along its own direction while it is replaced, from 0 to 1. */
   setLift(part: PartId, amount: number) {
     if (amount === 0) this.lift.delete(part);
     else this.lift.set(part, amount);
-    const presence = 1 - amount;
-    this.parts[part].traverse((o) => (o.userData.presence = presence));
+    this.setPresence(part, 1 - amount * 0.985);
     this.place();
   }
 
   private place() {
     const { seconds } = this.dims;
     for (const step of ASSEMBLY) {
-      const [x, y, z] = offsetAt(step, this.open);
+      const [x, y, z] = offsetAt(step, this.open, this.held);
       const lift = (this.lift.get(step.part) ?? 0) * Math.min(18, step.distance);
       const [dx, dy, dz] = step.direction;
       const group = this.parts[step.part];
@@ -415,37 +527,60 @@ export class Watch {
     this.shadows.ringStrength.value = 1 / (1 + Math.max(0, gap("ring")) * 0.6);
   }
 
-  private addWordmark(ink: string) {
-    if (typeof document === "undefined") return;
-    const s = this.dims.scale;
+  private wordmark(d: Dimensions, ink: string): Mesh[] {
+    if (typeof document === "undefined") return [];
     const [width, height] = [7.2, 1.9];
-    const canvas = document.createElement("canvas");
-    canvas.width = 1024;
-    canvas.height = Math.round((1024 * height) / width);
-    const c = canvas.getContext("2d")!;
-    c.fillStyle = "#fff";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.letterSpacing = "26px";
-    c.font = `400 128px ${this.font}`;
-    c.fillText("ATELIER", 512 + 13, canvas.height / 2);
-    const map = new CanvasTexture(canvas);
-    map.colorSpace = SRGBColorSpace;
-    map.minFilter = LinearMipmapLinearFilter;
-    map.anisotropy = 8;
-    const material = new InkMaterial(this.studio, this.shadows, this.seconds, map);
-    material.colour.value.set(ink);
-    material.addEventListener("dispose", () => map.dispose());
-    const plane = new PlaneGeometry(width * s, height * s);
-    plane.translate(0, 5.4 * s, 0.014);
-    this.add("dial", plane, material, 9);
+    const material = this.material(`name ${ink}`, () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1024;
+      canvas.height = Math.round((1024 * height) / width);
+      const c = canvas.getContext("2d")!;
+      c.fillStyle = "#fff";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.letterSpacing = "26px";
+      c.font = `400 128px ${this.font}`;
+      c.fillText("ATELIER", 512 + 13, canvas.height / 2);
+      const map = new CanvasTexture(canvas);
+      map.colorSpace = SRGBColorSpace;
+      map.minFilter = LinearMipmapLinearFilter;
+      map.anisotropy = 8;
+      const m = new InkMaterial(this.studio, this.shadows, this.seconds, map);
+      m.colour.value.set(ink);
+      m.addEventListener("dispose", () => map.dispose());
+      return m;
+    });
+    const plane = this.shape(`name ${d.scale}`, () =>
+      new PlaneGeometry(width * d.scale, height * d.scale).translate(0, 5.4 * d.scale, 0.014),
+    );
+    return [this.piece(plane, material, 9)];
   }
 
   /** The case back text as a height map, one byte per pixel. */
   private engravingTexture(): DataTexture | null {
     if (typeof document === "undefined") return null;
-    const d = this.dims;
     const size = this.quality === "low" ? 1024 : 2048;
+    const map = new DataTexture(new Uint8Array(size * size), size, size, RedFormat);
+    map.minFilter = LinearMipmapLinearFilter;
+    map.magFilter = LinearFilter;
+    map.generateMipmaps = true;
+    map.anisotropy = 8;
+    return map;
+  }
+
+  /** Cuts the current text into the back without changing any part. */
+  setEngraving(text: string) {
+    this.design = { ...this.design, engraving: text };
+    this.engrave();
+  }
+
+  private engrave() {
+    const map = this.engraving;
+    const key = `${this.design.size} ${this.design.engraving}`;
+    if (!map || key === this.engraved) return;
+    this.engraved = key;
+    const d = this.dims;
+    const size = map.image.width as number;
     const scale = size / (d.caseRadius * 2);
     const band = engravingBand(d);
     const canvas = document.createElement("canvas");
@@ -477,21 +612,21 @@ export class Watch {
     arc(`ATELIER  A1  ${this.design.size} MM`, 1.55, true);
     if (this.design.engraving) arc(this.design.engraving, 1.95, false);
     const pixels = c.getImageData(0, 0, size, size).data;
-    const data = new Uint8Array(size * size);
+    const data = map.image.data as Uint8Array;
     // Rows are flipped so that up on the canvas is up on the watch.
     for (let y = 0; y < size; y++)
       for (let x = 0; x < size; x++) data[(size - 1 - y) * size + x] = pixels[(y * size + x) * 4]!;
-    const map = new DataTexture(data, size, size, RedFormat);
-    map.minFilter = LinearMipmapLinearFilter;
-    map.magFilter = LinearFilter;
-    map.generateMipmaps = true;
-    map.anisotropy = 8;
     map.needsUpdate = true;
-    return map;
   }
 
   dispose() {
-    for (const id of PART_IDS) this.clear(id);
+    for (const geometry of this.shapes.values()) geometry.dispose();
+    for (const material of this.materials.values()) material.dispose();
+    this.engraving?.dispose();
+    this.shapes.clear();
+    this.materials.clear();
+    this.kits.clear();
+    this.uses.clear();
     this.root.removeFromParent();
   }
 }

@@ -148,7 +148,7 @@ export class MetalMaterial extends MeshBasicNodeMaterial {
       .mul(groove.mul(0.5).add(1))
       .mul(open)
       .mul(studio.depthFade());
-    this.colorNode = vec4(shade ? lit.mul(shade) : lit, 1);
+    this.colorNode = vec4((shade ? lit.mul(shade) : lit).add(studio.fadeOut()), 1);
     this.side = FrontSide;
   }
   setLook(look: MetalLook) {
@@ -318,7 +318,10 @@ export class DialMaterial extends MeshBasicNodeMaterial {
       kind === "grain" || kind === "enamel"
         ? float(0)
         : varying(studio.reflect(normalize(reflect(viewRay(), flat).add(parallax())), float(0.05)).mul(0.022));
-    this.colorNode = vec4(surface.mul(vignette).add(coat).mul(shadows.node(p, seconds.xy)).mul(studio.depthFade()), 1);
+    this.colorNode = vec4(
+      surface.mul(vignette).add(coat).mul(shadows.node(p, seconds.xy)).mul(studio.depthFade()).add(studio.fadeOut()),
+      1,
+    );
   }
 }
 
@@ -329,7 +332,10 @@ export class InkMaterial extends MeshBasicNodeMaterial {
     super();
     const p: N = (positionLocal as N).xy;
     const light = studio.diffuse(normalize(normalWorldGeometry)).mul(0.9).add(0.04);
-    this.colorNode = vec4(light.mul(this.colour).mul(shadows.node(p, seconds.xy)), 1);
+    this.colorNode = vec4(
+      light.mul(this.colour).mul(shadows.node(p, seconds.xy)).mul(studio.presence).add(studio.fadeOut()),
+      1,
+    );
     if (map) {
       this.opacityNode = texture(map, uv()).a;
       this.transparent = true;
@@ -353,7 +359,8 @@ export class CrystalMaterial extends MeshBasicNodeMaterial {
       light
         .mul(amount)
         .mul(vec3(0.93, 0.97, 1.08))
-        .mul(this.strength),
+        .mul(this.strength)
+        .mul(studio.presence),
       1,
     );
     this.blending = AdditiveBlending;
@@ -409,8 +416,9 @@ export class StrapMaterial extends MeshBasicNodeMaterial {
         .mul(cavity)
         .mul(mix(1.15, 0.6, cut))
         .add(gloss.mul(sheen))
-        .mul(brush.w)
-        .mul(studio.depthFade()),
+        .mul(studio.open(brush.w))
+        .mul(studio.depthFade())
+        .add(studio.fadeOut()),
       1,
     );
   }
@@ -428,8 +436,9 @@ export class ThreadMaterial extends MeshBasicNodeMaterial {
         .diffuse(normalize(normalWorldGeometry))
         .mul(vec3(...new Color(colour).toArray()))
         .mul(twist)
-        .mul(brush.w)
-        .mul(studio.depthFade()),
+        .mul(studio.open(brush.w))
+        .mul(studio.depthFade())
+        .add(studio.fadeOut()),
       1,
     );
   }

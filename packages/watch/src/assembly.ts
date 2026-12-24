@@ -91,14 +91,17 @@ export const seat = (t: number): number => {
   return x < 0.35 ? (x / 0.35) ** 2 * 0.3 : 1 - ((1 - x) / 0.65) ** 3 * 0.7;
 };
 
+/** Stages that are held open on their own, such as a released strap in the back view. */
+export type Held = Partial<Record<StageId, number>>;
+
 /** Where a part sits when the watch is opened by `open`, from 0 to 1. */
-export function offsetAt(step: AssemblyStep, open: number): [number, number, number] {
+export function offsetAt(step: AssemblyStep, open: number, held: Held = {}): [number, number, number] {
   const span = STAGE_SPANS.find((s) => s.stage === step.stage)!;
   const group = ASSEMBLY.filter((s) => s.stage === step.stage).sort((a, b) => b.distance - a.distance);
   const place = group.indexOf(step) / Math.max(1, group.length);
   // Parts in a stage leave one after another but arrive together. The one that
   // travels furthest leaves first, so nothing passes through its neighbour.
   const start = span.from + (span.arrive - span.from) * place * 0.35;
-  const t = seat((open - start) / (span.arrive - start));
+  const t = Math.max(seat((open - start) / (span.arrive - start)), held[step.stage] ?? 0);
   return step.direction.map((v) => v * step.distance * t) as [number, number, number];
 }

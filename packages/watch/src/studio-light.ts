@@ -50,6 +50,8 @@ export interface Mood {
   horizon: string;
   ground: string;
   ambient: number;
+  /** Light from the room itself, which reaches the far side of the strap. */
+  fill: number;
 }
 
 const panel = (
@@ -78,6 +80,7 @@ export const MOODS: Record<"bench" | "daylight" | "evening", Mood> = {
     horizon: "#12100f",
     ground: "#0b0908",
     ambient: 0.55,
+    fill: 0,
   },
   daylight: {
     panels: [
@@ -92,6 +95,7 @@ export const MOODS: Record<"bench" | "daylight" | "evening", Mood> = {
     horizon: "#45433f",
     ground: "#2a2724",
     ambient: 0.8,
+    fill: 0.8,
   },
   evening: {
     panels: [
@@ -106,6 +110,7 @@ export const MOODS: Record<"bench" | "daylight" | "evening", Mood> = {
     horizon: "#0c0807",
     ground: "#070504",
     ambient: 0.45,
+    fill: 0,
   },
 };
 export type MoodId = keyof typeof MOODS;
@@ -120,6 +125,7 @@ export class StudioLight {
   readonly horizon: N = uniform(new Color());
   readonly ground: N = uniform(new Color());
   readonly ambient: N = uniform(0.5);
+  private readonly fill: N = uniform(0);
   /** Overall light, raised from 0 at the start of the story. */
   readonly level: N = uniform(1);
   /** Distance from the camera where light starts to fall away, and how fast. */
@@ -154,6 +160,12 @@ export class StudioLight {
     this.blend = immediate ? 1 : 0;
   }
 
+  /**
+   * The first light of the story, from 0 (dark) to 1. One narrow panel travels
+   * around the case before the others come up.
+   */
+  reveal = 1;
+
   /** Advances a mood change and the slow drift. Returns true while changing. */
   update(delta: number, drift: number): boolean {
     this.blend = Math.min(1, this.blend + delta / 0.9);
@@ -173,6 +185,9 @@ export class StudioLight {
         .lerp(new Vector3(...b.at).normalize(), t)
         .normalize();
       dir.applyAxisAngle(spin, swing * (i % 2 ? -0.6 : 1));
+      const r = this.reveal;
+      if (r < 1 && i === 1) dir.applyAxisAngle(spin, (1 - r) ** 2 * -4.2);
+      const shown = i === 1 ? smooth(r / 0.12) : smooth((r - 0.35 - i * 0.05) / 0.45);
       const up = new Vector3(...a.up).normalize().lerp(new Vector3(...b.up).normalize(), t);
       const v = up.addScaledVector(dir, -up.dot(dir)).normalize();
       const u = new Vector3().crossVectors(v, dir);
@@ -181,14 +196,16 @@ export class StudioLight {
       row(1).set(u.x, u.y, u.z, lerp(a.size[0], b.size[0], t));
       row(2).set(v.x, v.y, v.z, lerp(a.size[1], b.size[1], t));
       const colour = new Color(a.colour).lerp(new Color(b.colour), t);
-      const power = lerp(a.power, b.power, t);
+      const power = lerp(a.power, b.power, t) * shown;
       row(3).set(colour.r * power, colour.g * power, colour.b * power, lerp(a.falloff, b.falloff, t));
       if (i === 0) this.keyDirection.value.copy(dir);
     });
-    this.sky.value.set(this.from.sky).lerp(new Color(mood.sky), t);
-    this.horizon.value.set(this.from.horizon).lerp(new Color(mood.horizon), t);
+    const calm = smooth((this.reveal - 0.4) / 0.6);
+    this.sky.value.set(this.from.sky).lerp(new Color(mood.sky), t).multiplyScalar(calm);
+    this.horizon.value.set(this.from.horizon).lerp(new Color(mood.horizon), t).multiplyScalar(calm);
     this.ground.value.set(this.from.ground).lerp(new Color(mood.ground), t);
     this.ambient.value = lerp(this.from.ambient, mood.ambient, t);
+    this.fill.value = lerp(this.from.fill, mood.fill, t);
   }
 
   /**
@@ -291,9 +308,20 @@ export class StudioLight {
     ({ object }: { object: Object3D }) => (object.userData.presence as number | undefined) ?? 1,
   );
 
+  /** Colour of the wall behind the watch. Parts that come and go fade into it. */
+  readonly wall: N = uniform(new Color(0, 0, 0));
+  fadeOut(): N {
+    return this.wall.mul(float(1).sub(this.presence));
+  }
+
   depthFade(): N {
     const away = distance(positionWorld, cameraPosition).sub(this.focus.x).max(0);
-    return exp(away.div(this.focus.y).pow(2).negate()).mul(this.presence);
+    return max(exp(away.div(this.focus.y).pow(2).negate()), this.fill).mul(this.presence);
+  }
+
+  /** How open a place is to light, softened when the whole room is bright. */
+  open(openness: N): N {
+    return mix(openness, 1, this.fill.mul(0.45));
   }
 
   /** Where a point `height` above a surface throws its key shadow. */
@@ -303,4 +331,8 @@ export class StudioLight {
   }
 }
 
+const smooth = (t: number) => {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
+};
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

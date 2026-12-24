@@ -5,3 +5,5 @@ export * from "./watch.ts";
 export * from "./backdrop.ts";
 export * from "./assembly.ts";
 export * from "./gears.ts";
+export * from "./colours.ts";
+export * from "./drawing.ts";
