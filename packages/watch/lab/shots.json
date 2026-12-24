@@ -1,0 +1,155 @@
+{
+  "frame": {
+    "width": 1440,
+    "height": 900,
+    "eye": [62, -96, 88],
+    "target": [3.5, -1.5, -2.5],
+    "up": [0, 0, 1],
+    "fov": 17,
+    "focus": [150, 17]
+  },
+  "front": {
+    "width": 1000,
+    "height": 1000,
+    "eye": [0, 0, 190],
+    "target": [0, 0, 0],
+    "fov": 17,
+    "focus": [200, 25]
+  },
+  "close": {
+    "width": 1440,
+    "height": 900,
+    "eye": [50, -62, 52],
+    "target": [6, -3, 0],
+    "up": [0, 0, 1],
+    "fov": 14,
+    "focus": [110, 22]
+  },
+  "side": {
+    "width": 1000,
+    "height": 800,
+    "eye": [-230, -60, 30],
+    "target": [0, 0, -20],
+    "up": [0, 0, 1],
+    "fov": 17
+  },
+  "v1": {
+    "width": 640,
+    "height": 520,
+    "eye": [30, -100, 112],
+    "target": [0, 0, -1],
+    "up": [0, 1, 0],
+    "fov": 18,
+    "focus": [165, 22],
+    "design": {
+      "dialColour": "ivory",
+      "dialTexture": "enamel",
+      "markers": "printed",
+      "hands": "leaf",
+      "strap": "black",
+      "metal": "rose",
+      "finish": "polished"
+    }
+  },
+  "v2": {
+    "width": 640,
+    "height": 520,
+    "eye": [30, -100, 112],
+    "target": [0, 0, -1],
+    "up": [0, 1, 0],
+    "fov": 18,
+    "focus": [165, 22],
+    "design": {
+      "dialColour": "slate",
+      "dialTexture": "guilloche",
+      "markers": "wedge",
+      "hands": "baton",
+      "strap": "links",
+      "buckle": "folding",
+      "bezel": "coin",
+      "finish": "brushed"
+    }
+  },
+  "v3": {
+    "width": 640,
+    "height": 520,
+    "eye": [30, -100, 112],
+    "target": [0, 0, -1],
+    "up": [0, 1, 0],
+    "fov": 18,
+    "focus": [165, 22],
+    "design": {
+      "dialColour": "copper",
+      "dialTexture": "sunray",
+      "markers": "roman",
+      "hands": "leaf",
+      "strap": "navy",
+      "metal": "titanium",
+      "bezel": "stepped"
+    }
+  },
+  "v4": {
+    "width": 640,
+    "height": 520,
+    "eye": [30, -100, 112],
+    "target": [0, 0, -1],
+    "up": [0, 1, 0],
+    "fov": 18,
+    "focus": [165, 22],
+    "design": {
+      "dialColour": "moss",
+      "dialTexture": "grain",
+      "markers": "baton",
+      "hands": "baton",
+      "strap": "olive",
+      "metal": "bronze",
+      "crystal": "box",
+      "size": "41"
+    }
+  },
+  "buckle": {
+    "width": 640,
+    "height": 520,
+    "eye": [-60, -40, -190],
+    "target": [0, 0, -46],
+    "up": [1, 0, 0],
+    "fov": 18,
+    "focus": [190, 60]
+  },
+  "buckle2": {
+    "width": 640,
+    "height": 520,
+    "eye": [-60, -40, -190],
+    "target": [0, 0, -46],
+    "up": [1, 0, 0],
+    "fov": 18,
+    "focus": [190, 60],
+    "design": {
+      "strap": "links",
+      "buckle": "folding"
+    }
+  },
+  "perf": {
+    "width": 1440,
+    "height": 900,
+    "eye": [62, -96, 88],
+    "target": [3.5, -1.5, -2.5],
+    "up": [0, 0, 1],
+    "fov": 17,
+    "focus": [150, 17],
+    "dpr": 1.5,
+    "frames": 240
+  },
+  "perfgl": {
+    "width": 1440,
+    "height": 900,
+    "eye": [62, -96, 88],
+    "target": [3.5, -1.5, -2.5],
+    "up": [0, 0, 1],
+    "fov": 17,
+    "focus": [150, 17],
+    "dpr": 1.5,
+    "frames": 240,
+    "gl": true
+  }
+}

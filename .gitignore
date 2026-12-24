@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.turbo/
+.wrangler/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.data/
+.env*
+!.env.example
+.dev.vars*
+!.dev.vars.example
+.claude/settings.local.json
