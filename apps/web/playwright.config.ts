@@ -16,17 +16,31 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     channel: process.env.ATELIER_BROWSER ?? (process.platform === "win32" ? "chrome" : "chromium"),
     trace: "retain-on-failure",
+    // Longer than any page takes, so a missing button is reported at once.
+    actionTimeout: 15_000,
     // Most journeys do not need 3D. Tests that do choose their own tier.
     storageState: {
       cookies: [],
       origins: [{ origin: `http://localhost:${PORT}`, localStorage: [{ name: "atelier-tier", value: "still" }] }],
     },
   },
-  webServer: {
-    command: `node e2e/serve.ts ${PORT}`,
-    url: `http://localhost:${PORT}/api/openapi`,
-    timeout: 60_000,
-    stdout: "ignore",
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      command: `node e2e/serve.ts ${PORT}`,
+      url: `http://localhost:${PORT}/api/openapi`,
+      timeout: 60_000,
+      stdout: "ignore",
+      reuseExistingServer: false,
+    },
+    {
+      // The rooms for designing together.
+      command: `pnpm exec wrangler dev --port ${PORT + 1} --inspector-port 0 --local-protocol http --show-interactive-dev-session=false --persist-to ../../.data/e2e-edge --var SITE_URL:http://localhost:${PORT}`,
+      cwd: "../edge",
+      env: { WRANGLER_SEND_METRICS: "false" },
+      url: `http://localhost:${PORT + 1}/health`,
+      timeout: 60_000,
+      stdout: "ignore",
+      reuseExistingServer: false,
+    },
+  ],
 });

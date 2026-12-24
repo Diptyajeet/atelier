@@ -12,6 +12,8 @@ const moment = new Intl.DateTimeFormat("en-IN", {
   minute: "2-digit",
   timeZone: "Asia/Kolkata",
 });
+const short = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+export const showShortDay = (date: Date | string) => short.format(new Date(date));
 export const showDay = (date: Date | string) => day.format(new Date(date));
 export const showMoment = (date: Date | string) => moment.format(new Date(date));
 

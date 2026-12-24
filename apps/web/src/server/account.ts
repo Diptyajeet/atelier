@@ -6,6 +6,7 @@ import type { Db } from "./db/index.ts";
 import * as t from "./db/schema.ts";
 import { AppError, notFound } from "./errors.ts";
 import { limit } from "./limit.ts";
+import { closeRoomsOf } from "./together.ts";
 
 const line = (max: number, message: string) => z.string().trim().min(1, message).max(max);
 export const addressInput = z.object({
@@ -148,6 +149,11 @@ export async function deleteAccount(db: Db, actor: Actor): Promise<string[]> {
         lines: sql`(select coalesce(jsonb_agg(case when l->>'id' = 'engraving' then l - 'detail' else l end), '[]'::jsonb) from jsonb_array_elements(${t.order.lines}) l)`,
       })
       .where(eq(t.order.userId, id));
+    const designs = await tx.select({ id: t.design.id }).from(t.design).where(eq(t.design.ownerId, id));
+    await closeRoomsOf(
+      tx,
+      designs.map((d) => d.id),
+    );
     await tx.delete(t.verification).where(eq(t.verification.identifier, me.email));
     await tx.delete(t.user).where(eq(t.user.id, id));
     return files.flatMap((f) => (f.file ? [f.file] : []));

@@ -5,7 +5,9 @@ import type { MoodId } from "@atelier/watch";
 import { useStage, withDirector } from "@/stage/StageHost";
 import type { PoseId } from "@/stage/poses";
 import { ClockIcon, CompareIcon, LightIcon, RedoIcon, UndoIcon } from "@/ui/icons";
+import { isLocked } from "./machine";
 import { StudioActor } from "./StudioProvider";
+import { TogetherButton } from "./TogetherButton";
 
 const VIEWS: { id: PoseId; name: string }[] = [
   { id: "studio", name: "Front" },
@@ -23,7 +25,7 @@ const tool =
 
 export function Toolbar({ pose, onLook }: { pose: PoseId; onLook: (pose: PoseId) => void }) {
   const { mood, setMood, tier } = useStage();
-  const { past, future, other } = StudioActor.useSelector((s) => s.context);
+  const { past, future, other, room } = StudioActor.useSelector((s) => s.context);
   const { send } = StudioActor.useActorRef();
   const [local, setLocal] = useState(false);
   const flat = tier === "still";
@@ -46,7 +48,7 @@ export function Toolbar({ pose, onLook }: { pose: PoseId; onLook: (pose: PoseId)
         <button
           type="button"
           className={tool}
-          disabled={past.length === 0}
+          disabled={past.length === 0 || isLocked(room)}
           onClick={() => send({ type: "UNDO" })}
           aria-label="Undo"
         >
@@ -55,7 +57,7 @@ export function Toolbar({ pose, onLook }: { pose: PoseId; onLook: (pose: PoseId)
         <button
           type="button"
           className={tool}
-          disabled={future.length === 0}
+          disabled={future.length === 0 || isLocked(room)}
           onClick={() => send({ type: "REDO" })}
           aria-label="Redo"
         >
@@ -70,6 +72,7 @@ export function Toolbar({ pose, onLook }: { pose: PoseId; onLook: (pose: PoseId)
           <CompareIcon />
           <span className="max-lg:sr-only">Compare</span>
         </button>
+        <TogetherButton className={tool} />
       </div>
       {flat ? null : (
         <div role="toolbar" aria-label="View" className="flex">

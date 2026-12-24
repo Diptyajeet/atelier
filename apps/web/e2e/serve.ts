@@ -18,6 +18,9 @@ const child = spawn(process.execPath, [next, "start", "--port", port], {
     SITE_URL: `http://localhost:${port}`,
     ASSET_URL: `http://127.0.0.1:${port}/files`,
     STAGE_SECONDS: "1",
+    EDGE_URL: `http://localhost:${Number(port) + 1}`,
+    // Orders are worked on in this process. The queue has tests of its own in apps/edge.
+    JOBS: "here",
   },
 });
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => child.kill(signal));

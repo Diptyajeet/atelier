@@ -8,6 +8,7 @@ import { mailer } from "../mail.ts";
 import { enqueue, type Job } from "../outbox.ts";
 import { providerById } from "../payments/index.ts";
 import { sendCallback } from "../payments/simulator.ts";
+import { changeRoom } from "../together.ts";
 import { inTrace } from "../trace.ts";
 import { advance, expireOrder } from "./change.ts";
 import { orderMail } from "./mails.ts";
@@ -19,7 +20,8 @@ export const runJob = (db: Db, job: Job, post: typeof fetch = fetch): Promise<vo
       case "mail": {
         const [order] = await db.select().from(t.order).where(eq(t.order.id, job.body.order));
         // An account that was deleted in the meantime has no address any more.
-        if (order && order.email.includes("@")) await mailer().send(await orderMail(order, job.body.kind));
+        if (order && !order.demo && order.email.includes("@"))
+          await mailer().send(await orderMail(order, job.body.kind));
         return;
       }
       case "order.expire":
@@ -42,6 +44,8 @@ export const runJob = (db: Db, job: Job, post: typeof fetch = fetch): Promise<vo
         if (payment?.status === "paid") await providerById(db, payment.provider)?.refund(payment);
         return;
       }
+      case "room.change":
+        return changeRoom(job.body, post);
       case "simulator.callback":
         return sendCallback(db, job.body, post);
     }

@@ -15,6 +15,8 @@ export interface Topics {
   /** One stage, asked for by the Workflow, which does its own waiting. */
   "production.advance": { order: string; to: string };
   "payment.refund": { payment: string };
+  /** A shared session that ended, or whose rights changed. */
+  "room.change": { room: string; action: "close" | "refresh" };
   "simulator.callback": { reference: string; event: string; status: string };
 }
 export type Topic = keyof Topics;

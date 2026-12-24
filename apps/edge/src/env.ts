@@ -1,7 +1,12 @@
+import type { DesignRoom } from "./room.ts";
+
 export interface Env {
+  DesignRoom: DurableObjectNamespace<DesignRoom>;
   JOBS: Queue<Job>;
   PRODUCTION: Workflow<ProductionInput>;
   SITE_URL: string;
+  /** Where browsers come from, when that is not the address the edge itself uses for the site. */
+  ROOM_ORIGIN?: string;
   STAGE_SECONDS: string;
   /** Shared with the web app. Signs everything that goes between the two. */
   EDGE_SECRET?: string;

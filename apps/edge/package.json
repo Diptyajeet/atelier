@@ -12,6 +12,7 @@
   "dependencies": {
     "@atelier/domain": "workspace:*",
     "@atelier/shared": "workspace:*",
+    "lib0": "^0.2.121",
     "partyserver": "0.5.10",
     "y-partyserver": "2.2.0",
     "y-protocols": "^1.0.7",

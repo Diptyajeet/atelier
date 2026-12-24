@@ -1,5 +1,6 @@
 import { DEFAULT_DESIGN, FIRST_CATALOG, isValid, quote, SLOTS, SLOT_NAMES, type Design } from "@atelier/domain";
 import { count } from "drizzle-orm";
+import { seedOrders } from "./sample-orders.ts";
 import type { Db } from "./index.ts";
 import { writeCatalog } from "../catalog.ts";
 import * as t from "./schema.ts";
@@ -135,6 +136,9 @@ export const STAFF = [
   { id: "staff-viewer", name: "Demo viewer", email: "viewer@atelier.test", role: "viewer" },
 ] as const;
 
+/** A few parts start low, so the warning can be seen. */
+const LOW: Record<string, number> = { "metal/rose": 5, "dialTexture/enamel": 4 };
+
 /** Fills an empty database. Safe to run again: it does nothing when a catalogue exists. */
 export async function seed(db: Db, options: { people: boolean }) {
   const [found] = await db.select({ n: count() }).from(t.catalogVersion);
@@ -142,11 +146,15 @@ export async function seed(db: Db, options: { people: boolean }) {
   await db.transaction(async (tx) => {
     await tx.insert(t.part).values(SLOTS.map((id, position) => ({ id, name: SLOT_NAMES[id], position })));
     const version = await writeCatalog(tx, { ...FIRST_CATALOG }, { status: "published", note: "First catalogue" });
-    await tx
-      .insert(t.stockItem)
-      .values(
-        FIRST_CATALOG.options.map((o, i) => ({ slot: o.slot, option: o.id, onHand: 24 + ((i * 7) % 30), lowAt: 6 })),
-      );
+    await tx.insert(t.stockItem).values(
+      FIRST_CATALOG.options.map((o, i) => ({
+        slot: o.slot,
+        option: o.id,
+        onHand: 24 + ((i * 7) % 30),
+        lowAt: 6,
+        ...(LOW[`${o.slot}/${o.id}`] ? { onHand: LOW[`${o.slot}/${o.id}`]! } : {}),
+      })),
+    );
     const year = new Date().getUTCFullYear();
     await tx.insert(t.coupon).values([
       {
@@ -197,6 +205,7 @@ export async function seed(db: Db, options: { people: boolean }) {
         .returning();
       await tx.insert(t.designRevision).values({ designId: row!.id, number: 1, catalogVersion: version, selection });
     }
+    if (options.people) await seedOrders(tx, version);
     if (options.people) await tx.insert(t.user).values(STAFF.map((s) => ({ ...s, emailVerified: true })));
   });
 }

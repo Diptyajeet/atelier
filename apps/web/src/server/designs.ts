@@ -16,6 +16,7 @@ import type { Db } from "./db/index.ts";
 import * as t from "./db/schema.ts";
 import { AppError, notFound } from "./errors.ts";
 import { limit } from "./limit.ts";
+import { closeRoomsOf } from "./together.ts";
 
 const choice = z.string().min(1).max(40);
 export const selectionInput = z.strictObject({
@@ -43,12 +44,12 @@ export interface DesignView {
 }
 
 /** The condition for "belongs to this person". Matches nothing for strangers. */
-const mine = (actor: Actor): SQL => {
+export const mine = (actor: Actor): SQL => {
   if (actor.userId) return eq(t.design.ownerId, actor.userId);
   if (actor.guest) return and(isNull(t.design.ownerId), eq(t.design.guest, actor.guest))!;
   return sql`false`;
 };
-const isMine = (actor: Actor, row: { ownerId: string | null; guest: string | null }) =>
+export const isMine = (actor: Actor, row: { ownerId: string | null; guest: string | null }) =>
   row.ownerId ? row.ownerId === actor.userId : Boolean(row.guest && row.guest === actor.guest);
 
 const who = (actor: Actor) => {
@@ -239,7 +240,10 @@ export async function removeDesign(db: Db, actor: Actor, slug: string): Promise<
     .where(and(eq(t.design.slug, slug), mine(actor)));
   if (!row) throw notFound("design");
   const files = await db.select({ file: t.asset.file }).from(t.asset).where(eq(t.asset.designId, row.id));
-  await db.delete(t.design).where(eq(t.design.id, row.id));
+  await db.transaction(async (tx) => {
+    await closeRoomsOf(tx, [row.id]);
+    await tx.delete(t.design).where(eq(t.design.id, row.id));
+  });
   return files.flatMap((f) => (f.file ? [f.file] : []));
 }
 

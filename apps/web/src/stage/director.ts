@@ -1,4 +1,16 @@
-import { Group, Quaternion, Vector3, type PerspectiveCamera } from "three";
+import {
+  Group,
+  Matrix4,
+  Quaternion,
+  Ray,
+  Raycaster,
+  Vector2,
+  Vector3,
+  type InstancedMesh,
+  type Mesh,
+  type Object3D,
+  type PerspectiveCamera,
+} from "three";
 import {
   Backdrop,
   BEATS_PER_SECOND,
@@ -41,6 +53,8 @@ export const STORY: readonly StoryPoint[] = [
 export const THEME_FOR: Record<MoodId, ThemeId> = { bench: "dark", daylight: "light", evening: "dark" };
 
 type Mode = "story" | "pose";
+/** How much of a part shows while it is still being made. */
+const GHOST = 0.13;
 const OUT = 0.24;
 const IN = 0.5;
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -198,7 +212,7 @@ export class Director {
     if (immediate && this.watch) {
       this.watch.setOpen(open, {});
       for (const part of PART_IDS) {
-        const value = missing.includes(part) ? 0 : 1;
+        const value = missing.includes(part) ? GHOST : 1;
         this.presence.set(part, value);
         this.watch.setPresence(part, value);
       }
@@ -357,7 +371,11 @@ export class Director {
     watch.setOpen(open, held);
 
     for (const part of PART_IDS) {
-      const goal = this.hidden.includes(part) || (this.mode === "pose" && this.build.missing.includes(part)) ? 0 : 1;
+      const goal = this.hidden.includes(part)
+        ? 0
+        : this.mode === "pose" && this.build.missing.includes(part)
+          ? GHOST
+          : 1;
       const value = this.presence.get(part) ?? 1;
       if (value === goal) continue;
       const next = approach(value, goal, dt * (this.reduced ? 100 : 2.2));
@@ -471,6 +489,72 @@ export class Director {
     return visible && !this.frozen && !this.reduced;
   }
 
+  private lens: PerspectiveCamera | null = null;
+  private readonly ray = new Raycaster();
+
+  /** What lies under a place on the screen, given from -1 to 1. Glass is looked through. */
+  pick(x: number, y: number): { part: PartId; at: [number, number, number] } | null {
+    if (!this.watch || !this.lens) return null;
+    this.ray.setFromCamera(new Vector2(x, y), this.lens);
+    const hit = this.firstHit();
+    if (!hit) return null;
+    const at = this.watch.parts[hit.part].worldToLocal(hit.point);
+    const round = (n: number) => Math.round(n * 20) / 20;
+    return { part: hit.part, at: [round(at.x), round(at.y), round(at.z)] };
+  }
+
+  /** Where a point on a part is on the screen now. `check` also finds out whether something lies in front of it. */
+  locate(
+    part: string,
+    at: readonly [number, number, number],
+    check: boolean,
+  ): { x: number; y: number; hidden: boolean | null } | null {
+    const group = this.watch?.parts[part as PartId];
+    if (!group || !this.lens) return null;
+    const point = group.localToWorld(new Vector3(...at));
+    let hidden: boolean | null = null;
+    if (check) {
+      const away = point.distanceTo(this.lens.position);
+      this.ray.set(this.lens.position, point.clone().sub(this.lens.position).normalize());
+      const front = this.firstHit();
+      hidden = front !== null && front.distance < away - 1;
+    }
+    const place = point.project(this.lens);
+    return { x: place.x, y: place.y, hidden };
+  }
+
+  /** Goes through the meshes from front to back and stops at the first one hit, so hidden parts cost nothing. */
+  private firstHit(): { part: PartId; point: Vector3; distance: number } | null {
+    const { ray } = this.ray;
+    const inside = new Ray();
+    const entry = new Vector3();
+    const waiting: { part: PartId; mesh: Mesh; from: number }[] = [];
+    const collect = (object: Object3D, part: PartId) => {
+      if (!object.visible) return;
+      if ((object as Mesh).isMesh) {
+        const mesh = object as Mesh | InstancedMesh;
+        const holder = "isInstancedMesh" in mesh ? mesh : mesh.geometry;
+        if (!holder.boundingBox) holder.computeBoundingBox();
+        inside.copy(ray).applyMatrix4(this.back.copy(mesh.matrixWorld).invert());
+        if (inside.intersectBox(holder.boundingBox!, entry))
+          waiting.push({ part, mesh, from: entry.applyMatrix4(mesh.matrixWorld).distanceTo(ray.origin) });
+      }
+      for (const child of object.children) collect(child, part);
+    };
+    for (const [id, group] of Object.entries(this.watch!.parts)) collect(group, id as PartId);
+    // Glass is looked through, and only counts when nothing lies behind it.
+    const glass = (part: PartId) => (part === "crystal" ? 1 : 0);
+    waiting.sort((a, b) => glass(a.part) - glass(b.part) || a.from - b.from);
+    let best: { part: PartId; point: Vector3; distance: number } | null = null;
+    for (const { part, mesh, from } of waiting) {
+      if (best && (part === "crystal" || from > best.distance)) break;
+      const hit = this.ray.intersectObject(mesh, false)[0];
+      if (hit && (!best || hit.distance < best.distance)) best = { part, point: hit.point, distance: hit.distance };
+    }
+    return best;
+  }
+  private readonly back = new Matrix4();
+
   private readonly eye = new Vector3();
   private readonly hand = new Quaternion();
   private readonly axis = new Vector3();
@@ -507,6 +591,8 @@ export class Director {
       );
     } else if (camera.view?.enabled) camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    this.lens = camera;
     const studio = this.watch!.studio;
     studio.follow(this.eye.z - target.z, away);
     studio.focus.value.set(away, depth);

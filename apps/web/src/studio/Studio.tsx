@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useStage, withDirector } from "@/stage/StageHost";
 import type { PoseId } from "@/stage/poses";
 import { Arrival, type Start } from "./Arrival";
 import { Compare } from "./Compare";
 import { GROUPS, POSE_FOR, type Field } from "./groups";
-import { optionName } from "./machine";
+import { optionName, isLocked } from "./machine";
 import { Options } from "./Options";
 import { PriceBar } from "./PriceBar";
 import { StudioActor } from "./StudioProvider";
@@ -14,11 +14,12 @@ import { Toolbar } from "./Toolbar";
 import { TurnArea } from "./TurnArea";
 
 /** `alone` is the studio on its own page. Otherwise it is the last scene of the story. */
-export function Studio({ alone = false, start }: { alone?: boolean; start?: Start }) {
+export function Studio({ alone = false, start, room }: { alone?: boolean; start?: Start; room?: ReactNode }) {
   const [group, setGroup] = useState(alone ? "case" : "");
   const [pose, setPose] = useState<PoseId>("studio");
   const { setScene } = useStage();
   const root = useRef<HTMLDivElement>(null);
+  const watching = StudioActor.useSelector((s) => isLocked(s.context.room));
   const active = GROUPS.find((g) => g.id === group);
   const panel = useRef<HTMLDivElement>(null);
 
@@ -51,6 +52,7 @@ export function Studio({ alone = false, start }: { alone?: boolean; start?: Star
     <div ref={root} className="relative h-svh overflow-hidden">
       <h1 className={alone ? "sr-only" : "hidden"}>Studio</h1>
       <TurnArea wheel={alone} />
+      {room}
       <Toolbar pose={pose} onLook={look} />
       <div className="absolute inset-x-0 bottom-0 flex h-[46svh] flex-col border-t border-line bg-ground md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[26rem] md:border-l md:border-t-0 md:pt-20">
         <div
@@ -86,11 +88,11 @@ export function Studio({ alone = false, start }: { alone?: boolean; start?: Star
           {start ? <Arrival key={start.key} start={start} /> : null}
           <Compare />
           {active ? (
-            <div className="grid gap-8">
+            <fieldset disabled={watching} className="grid min-w-0 gap-8">
               {active.fields.map((field) => (
                 <Options key={field} field={field} onFocus={() => focus(field)} />
               ))}
-            </div>
+            </fieldset>
           ) : (
             <Summary onOpen={open} />
           )}

@@ -29,7 +29,7 @@ async function sendPicture(slug: string) {
 
 export function SaveDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { design, saved } = StudioActor.useSelector((s) => s.context);
+  const { design, saved, room } = StudioActor.useSelector((s) => s.context);
   const { send } = StudioActor.useActorRef();
   const { tier } = useStage();
   const person = usePerson();
@@ -81,7 +81,7 @@ export function SaveDialog() {
   return (
     <>
       <button type="button" className="btn" onClick={open}>
-        {saved ? (upToDate ? "Share" : "Save changes") : "Save or share"}
+        {saved ? (upToDate ? "Share" : "Save changes") : room ? "Save a copy" : "Save or share"}
       </button>
       <dialog
         ref={dialog}

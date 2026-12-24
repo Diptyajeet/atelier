@@ -72,7 +72,11 @@ describe("orders", () => {
     const news = fc.array(fc.constantFrom<PaymentStatus>("pending", "failed", "paid", "refunded"), { minLength: 1 });
     const pair = news.chain((l) => fc.tuple(fc.constant(l), fc.shuffledSubarray(l, { minLength: l.length })));
     const settle = (l: PaymentStatus[]) => l.reduce(laterPayment, "pending");
-    fc.assert(fc.property(pair, ([list, mixed]) => expect(settle([...mixed, ...list])).toBe(settle(list))));
+    fc.assert(
+      fc.property(pair, ([list, mixed]) => {
+        expect(settle([...mixed, ...list])).toBe(settle(list));
+      }),
+    );
   });
 
   it("skips weekends", () => {

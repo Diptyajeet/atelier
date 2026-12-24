@@ -89,7 +89,7 @@ export function OrderPage({ order }: { order: OrderView }) {
     const { open, missing } = onTheBench(state);
     void withDirector().then((d) => {
       d.setBuild(open, missing);
-      d.setPose(open ? "back" : "studio");
+      d.setPose(open ? "laid" : "studio");
     });
   }, [state]);
 

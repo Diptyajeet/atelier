@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { eq } from "drizzle-orm";
-import { formatPaise, STATE_NAMES } from "@atelier/domain";
+import { can, formatPaise, STATE_NAMES } from "@atelier/domain";
 import { showDay } from "@/lib/words";
 import { addresses } from "@/server/account";
 import { getActor } from "@/server/context";
@@ -34,7 +34,16 @@ export default async function AccountPage() {
           <h1 className="display text-6xl md:text-8xl">{actor.userId ? "Your account" : "Your designs"}</h1>
           {actor.userId ? <p className="mt-3 text-soft">{actor.email}</p> : null}
         </div>
-        {actor.userId ? <SignOut /> : null}
+        {actor.userId ? (
+          <div className="flex gap-2">
+            {can(actor.role, "workshop.view") ? (
+              <Link href="/workshop" className="btn btn-solid">
+                Workshop
+              </Link>
+            ) : null}
+            <SignOut />
+          </div>
+        ) : null}
       </div>
       {actor.userId ? null : (
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-line py-5">

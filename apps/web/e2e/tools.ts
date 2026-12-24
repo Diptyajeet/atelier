@@ -30,6 +30,9 @@ export async function mailTo(address: string, subject: RegExp): Promise<Mail> {
 }
 
 export async function signIn(page: Page, email: string, to = "/account") {
+  // Every person in these tests has an address of their own, because sign-in is limited for each address.
+  const byte = () => Math.floor(Math.random() * 250) + 1;
+  await page.context().setExtraHTTPHeaders({ "x-forwarded-for": `10.${byte()}.${byte()}.${byte()}` });
   await page.goto(`/sign-in?to=${to}`);
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send me a link" }).click();

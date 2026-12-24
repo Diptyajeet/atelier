@@ -24,3 +24,25 @@ Each entry gives the choice, what was rejected, and why.
 - **The last scene of the story is the studio itself,** not a link to it. This is what allows a handover without a cut. `/studio` opens the same thing directly.
 - **Choosing a part that needs other changes asks first.** It lists the reason and every change. Silent changes would surprise people, and disabled options would hide what is possible.
 - **The Still tier uses pictures for the story and a drawing in the studio.** A picture cannot follow 12 choices, and the drawing uses the same dimensions as the 3D model.
+- **Other people's pointers are places on a part,** sent about 14 times a second and turned back into screen positions on each side. Everyone may look from another angle.
+
+## Accounts and shop
+
+- **PGlite locally, Postgres when deployed.** Both speak the same SQL, so one schema serves both. PGlite has one connection, so tests about people buying at the same moment also run on a real Postgres in CI.
+- **A design is saved as revisions that never change.** Orders and links keep pointing at what was agreed. The cost is more rows.
+- **The simulator is a payment provider like any other.** It signs its messages, sends some twice and in the wrong order. Razorpay sits behind the same interface but was not tried, because that needs the owner's test keys.
+- **Order links in mails carry a key.** Guests have no account, so the key is what lets them see the order.
+- **Second step for staff has its own check.** Better Auth asks for the code when signing in with a password, not with a mail link or Google. The workshop therefore checks for itself that this session has confirmed a code.
+- **uqr** draws the QR code for the second step. A service on the internet would have seen the secret.
+- **Demo production moves on by itself,** 45 seconds a stage, so that a visitor can see a whole order. The workflow stops when staff move the order themselves.
+- **Sample orders are marked "sample" everywhere** and are left out of mails. Without them the dashboard would be empty, and unmarked they would look like real sales.
+- **The catalogue editor cannot invent parts.** Each part needs a 3D model, so the editor changes prices, words, rules and availability of the ones that exist.
+
+## Designing together
+
+- **Yjs shares 12 choices and the engraving, each under its own key.** Two people changing different parts never overwrite each other. Sharing the whole design as one value would lose work.
+- **A clash is repaired by calculation, not by writing.** Every browser works out the same valid watch from the same choices, so there is no race about who writes the repair. The raw choices stay, so changing one of them back brings the other back too.
+- **Durable Objects through PartyServer.** One room is one object in one place, which gives an order to messages without a lock. A server of our own would have to run all the time.
+- **The pass for a room is in the address of the connection.** Browsers cannot send headers with a WebSocket. It lasts 60 seconds and works for one room, and the edge does not log it.
+- **Only the owner can order the shared watch.** Guests can save a copy and order that.
+- **The connection between tabs of one browser is off.** Two tabs may have different rights, so everything goes through the room.

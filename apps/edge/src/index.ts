@@ -1,13 +1,38 @@
-import { checkBody, SIGNATURE_HEADER } from "@atelier/shared";
+import { checkBody, readToken, ROOM_PURPOSE, SIGNATURE_HEADER, type Ticket } from "@atelier/shared";
+import { getServerByName, routePartykitRequest } from "partyserver";
 import { secretOf, type Env, type Job } from "./env.ts";
 import { callSite } from "./site.ts";
 
 export { Production } from "./production.ts";
+export { DesignRoom } from "./room.ts";
+
+/** The body of a request from the web app, or null when it is not from there. */
+async function signed(request: Request, env: Env): Promise<string | null> {
+  const raw = await request.text();
+  const fine = raw.length <= 100_000 && (await checkBody(secretOf(env), raw, request.headers.get(SIGNATURE_HEADER)));
+  return fine ? raw : null;
+}
+const refused = () => new Response("Wrong signature", { status: 401 });
+
+/** Lets a browser into a room only from our own site and with a fresh ticket for exactly that room. */
+async function mayEnter(request: Request, env: Env, room: string): Promise<Response | undefined> {
+  if (request.headers.get("origin") !== (env.ROOM_ORIGIN ?? new URL(env.SITE_URL).origin))
+    return new Response("Forbidden", { status: 403 });
+  const token = new URL(request.url).searchParams.get("token") ?? "";
+  const ticket = await readToken<Ticket>(secretOf(env), ROOM_PURPOSE, token);
+  return ticket?.room === room ? undefined : new Response("Forbidden", { status: 403 });
+}
+
+async function changeRoom(request: Request, env: Env, room: string): Promise<Response> {
+  const raw = await signed(request, env);
+  if (raw === null) return refused();
+  const server = await getServerByName(env.DesignRoom, room);
+  return server.fetch(new Request(request.url, { method: "POST", body: raw }));
+}
 
 async function takeJob(request: Request, env: Env): Promise<Response> {
-  const raw = await request.text();
-  if (raw.length > 100_000 || !(await checkBody(secretOf(env), raw, request.headers.get(SIGNATURE_HEADER))))
-    return new Response("Wrong signature", { status: 401 });
+  const raw = await signed(request, env);
+  if (raw === null) return refused();
   await env.JOBS.send(JSON.parse(raw) as Job);
   return Response.json({ ok: true });
 }
@@ -28,6 +53,16 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === "/jobs" && request.method === "POST") return takeJob(request, env);
+    const room = /^\/rooms\/([\w-]{8,64})$/.exec(pathname)?.[1];
+    if (room && request.method === "POST") return changeRoom(request, env, room);
+    if (pathname.startsWith("/parties/"))
+      return (
+        (await routePartykitRequest(request, env as unknown as Cloudflare.Env, {
+          onBeforeConnect: (req, lobby) => mayEnter(req, env, lobby.name),
+          // Rooms only speak over a WebSocket. Changes come through /rooms, with a signature.
+          onBeforeRequest: () => new Response("Not found", { status: 404 }),
+        })) ?? new Response("Not found", { status: 404 })
+      );
     if (pathname === "/health") return Response.json({ ok: true });
     return new Response("Not found", { status: 404 });
   },
